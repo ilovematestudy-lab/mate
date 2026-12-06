@@ -210,7 +210,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 </head>
 <body>
 
-<div class="draft"><b>시안</b> · 시간표와 선생님 소개 글은 예시입니다. 수업 신청은 아직 실제로 접수되지 않습니다.</div>
+<div class="draft"><b>시안</b> · 시간표와 선생님 소개 글은 예시입니다. 수업 신청은 학원 구글 시트로 접수됩니다.</div>
 
 <header>
   <div class="wrap hd">
@@ -369,6 +369,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <label>부모님 연락처<input name="부모전화" type="tel" required placeholder="010-0000-0000"></label>
       <label class="full">하고 싶은 말<textarea name="말" placeholder="현재 성적, 상담 받기 편한 시간 등을 적어 주세요."></textarea></label>
       <label class="agree"><input type="checkbox" required>상담 안내를 위한 개인정보 수집 · 이용에 동의합니다.</label>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
       <button class="btn pri" type="submit">수업 신청하기</button>
       <div class="done" id="done"></div>
     </form>
@@ -471,11 +472,30 @@ function fillClasses(){
   $("#selC").innerHTML = t.시간표.map(c=>`<option>${esc(c.반)} (${esc(c.요일)} ${esc(c.시간)})</option>`).join("");
 }
 $("#selT").addEventListener("change", fillClasses); fillClasses();
-$("#form").addEventListener("submit", e => {
+$("#form").addEventListener("submit", async e => {
   e.preventDefault();
-  const d = $("#done");
-  d.textContent = "시안 화면입니다. 실제로 접수되지는 않았습니다. (연결하면 신청 내용이 구글 시트에 쌓입니다.)";
-  d.style.display = "block";
+  const f = e.target, d = $("#done"), btn = f.querySelector("button[type=submit]");
+  const t = S.선생님.find(x => x.id === $("#selT").value);
+  const body = new URLSearchParams({
+    name: f.이름.value.trim(), school: f.학교.value.trim(),
+    teacher: t.이름 + "T", cls: $("#selC").value,
+    phone: f.학생전화.value.trim(), parent: f.부모전화.value.trim(),
+    msg: f.말.value.trim(), website: f.website.value
+  });
+  btn.disabled = true; btn.textContent = "보내는 중…";
+  d.style.display = "block"; d.style.background = ""; d.style.color = "";
+  try {
+    const r = await fetch(S.신청주소, { method: "POST", body });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.msg || "fail");
+    d.textContent = "신청이 접수되었습니다. 확인한 뒤 남겨 주신 연락처로 안내해 드리겠습니다.";
+    f.reset(); fillClasses();
+  } catch (err) {
+    d.style.background = "#fff1f0"; d.style.color = "#c0362c";
+    d.textContent = "신청을 보내지 못했습니다. 잠시 뒤 다시 시도하시거나 " + S.문의전화 + "로 연락해 주세요.";
+  } finally {
+    btn.disabled = false; btn.textContent = "수업 신청하기";
+  }
 });
 </script>
 </body>
