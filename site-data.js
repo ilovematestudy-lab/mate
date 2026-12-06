@@ -4,6 +4,8 @@ window.SITE = {
   학원: "메이트영수 학원",
   문의전화: "010-9773-9722",
   설문주소: "https://forms.gle/4saHQX9X3iA6grj8A",
+  // 수업 신청이 쌓이는 구글 시트(앱스 스크립트 웹 앱) 주소
+  신청주소: "https://script.google.com/macros/s/AKfycbwI37jLZWLW6_UajB1-IHglO0AIiqjWYQsfjOKz6CIn2bU_VD7pZNaXZxGHoMGgyyGl/exec",
 
   공지: [
     { 날짜: "12.04", 요일: "금", 제목: "[안내] 2027 고3 영어 선택반·비선택반 반 배정 설문", 필독: true },
