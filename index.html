@@ -188,6 +188,12 @@ form .btn{grid-column:1/-1;border:0}
 .faq .q b{font-size:17px;font-weight:800}
 .faq .q p{font-size:14.5px;color:#3d475a}
 
+.ttnote{margin-top:12px;font-size:13px;color:var(--sub)}
+.tt .empty{color:var(--sub);font-weight:500;padding:22px 10px}
+.contact p{font-size:14.5px;color:#3d475a}
+.big-tel{display:block;font-size:30px;font-weight:850;color:var(--blue);margin-top:14px;letter-spacing:-.01em}
+.privacy{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:#4a5262;line-height:1.7}
+.privacy b{display:block;font-size:13px;color:var(--ink);margin-bottom:2px}
 footer{background:#070b18;color:#8891a6;font-size:13.5px;padding:44px 0}
 footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px}
 footer .logo{color:#fff}
@@ -210,8 +216,6 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 </head>
 <body>
 
-<div class="draft"><b>시안</b> · 시간표와 선생님 소개 글은 예시입니다. 수업 신청은 학원 구글 시트로 접수됩니다.</div>
-
 <header>
   <div class="wrap hd">
     <a class="logo" href="#top"><i>M</i>MATE.<small>메이트영수 학원</small></a>
@@ -221,9 +225,9 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <a href="#teachers">시간표</a>
       <a href="#materials">자료</a>
       <a href="#apply">수업 신청</a>
-      <a href="#qna">Q&amp;A</a>
+      <a href="#faq">자주 묻는 질문</a>
     </nav>
-    <div class="pills"><a href="#">재원생</a><a href="#">학원앱</a><a href="#">단어 암기장</a></div>
+    <a class="pills" id="telTop" style="padding:9px 16px"></a>
     <a class="login" href="#apply">수업 신청</a>
   </div>
 </header>
@@ -240,11 +244,11 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
         <a class="btn sec" href="#apply">수업 신청하기</a>
       </div>
       <div class="news">
-        <h3>공지 · 자료실 새 글</h3>
+        <h3>새 소식</h3>
         <div id="news"></div>
       </div>
     </div>
-    <div class="photo"><div class="ph"><i>M</i>학원 · 선생님 사진 자리</div></div>
+    <div class="photo"><div class="ph"><i>M</i>메이트영수 학원</div></div>
   </div>
 </div>
 
@@ -257,10 +261,10 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <a class="card" href="#teachers"><b>시간표</b><p>반별 요일 · 시간 한눈에 보기</p></a>
       <a class="card" href="#apply"><b>수업 신청</b><p>선생님과 반을 골라 바로 신청</p></a>
       <a class="card" href="#materials"><b>메이트 자료</b><p>한문장 · 분석지 · 동형 시험 · 주간지</p></a>
-      <a class="card" href="#qna"><b>Q&amp;A</b><p>수업 · 상담 질문 남기기</p></a>
-      <a class="card" href="#"><b>단어 암기장 <span class="tag">재원생</span></b><p>온라인으로 외우고 바로 시험 보기</p></a>
-      <a class="card" href="#"><b>내 수업 기록 <span class="tag">재원생</span></b><p>진도 · 숙제 · 단어시험 결과</p></a>
-      <a class="card" href="#notice"><b>자료실 <span class="tag">재원생</span></b><p>동형 시험 · 직전보강 내려받기</p></a>
+      <a class="card" href="#faq"><b>자주 묻는 질문</b><p>반 편성 · 신청 · 상담 안내</p></a>
+      <a class="card" href="#grades"><b>학년별 수업</b><p>중등 · 고1 · 고2 · 고3 · 방학 관리반</p></a>
+      <a class="card" id="surveyCard" target="_blank" rel="noopener"><b>고3 반 배정 설문 <span class="tag">고3</span></b><p>2027 고3 영어 4개 반 배정</p></a>
+      <a class="card" id="telCard"><b>전화 상담</b><p id="telCardNum"></p></a>
     </div>
   </div>
 </section>
@@ -300,6 +304,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div class="sh"><h2>선생님 소개 · 시간표</h2><a href="#apply">수업 신청하기 →</a></div>
     <div class="tgrid" id="tgrid"></div>
     <div class="tdetail" id="tdetail"></div>
+    <p class="ttnote">※ 시간표는 확정 전 예시이며 바뀔 수 있습니다. 정확한 반과 시간은 상담 때 안내해 드립니다.</p>
   </div>
 </section>
 
@@ -322,7 +327,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   </div>
 </section>
 
-<section style="padding-top:0">
+<section style="padding-top:0" id="grades">
   <div class="wrap">
     <div class="sh"><h2>학년별 수업</h2><a href="#teachers">선생님별 시간표 보기 →</a></div>
     <div class="chips">
@@ -338,12 +343,17 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 <section id="notice" style="padding-top:0">
   <div class="wrap two">
     <div class="panel">
-      <div class="sh"><h2>공지사항</h2><a href="#">전체 보기 →</a></div>
+      <div class="sh"><h2>공지사항</h2></div>
       <div id="noticeList"></div>
     </div>
-    <div class="panel">
-      <div class="sh"><h2>자료실 <span class="tag">재원생</span></h2><a href="#">전체 보기 →</a></div>
-      <div id="fileList"></div>
+    <div class="panel contact">
+      <div class="sh"><h2>상담 안내</h2></div>
+      <p>수업 신청서를 남기시거나 전화로 문의해 주세요. 학생의 현재 성적과 학교 시험 일정을 함께 살펴보고 맞는 반을 안내해 드립니다.</p>
+      <a class="big-tel" id="telBig"></a>
+      <div class="btns" style="margin:18px 0 0">
+        <a class="btn pri" href="#apply">수업 신청하기</a>
+        <a class="btn sec" href="#faq">자주 묻는 질문</a>
+      </div>
     </div>
   </div>
 </section>
@@ -368,7 +378,13 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <label>학생 연락처<input name="학생전화" type="tel" placeholder="010-0000-0000"></label>
       <label>부모님 연락처<input name="부모전화" type="tel" required placeholder="010-0000-0000"></label>
       <label class="full">하고 싶은 말<textarea name="말" placeholder="현재 성적, 상담 받기 편한 시간 등을 적어 주세요."></textarea></label>
-      <label class="agree"><input type="checkbox" required>상담 안내를 위한 개인정보 수집 · 이용에 동의합니다.</label>
+      <div class="privacy">
+        <b>개인정보 수집 · 이용 안내</b>
+        수집 항목: 학생 이름, 학교 · 학년, 학생 · 부모님 연락처, 남기신 말<br>
+        이용 목적: 수업 상담 안내와 반 배정 연락<br>
+        보관 기간: 상담이 끝나면 지체 없이 파기합니다. 동의하지 않으시면 전화로 상담하실 수 있습니다.
+      </div>
+      <label class="agree"><input type="checkbox" required>위 내용을 읽었으며 개인정보 수집 · 이용에 동의합니다.</label>
       <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
       <button class="btn pri" type="submit">수업 신청하기</button>
       <div class="done" id="done"></div>
@@ -376,27 +392,10 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   </div>
 </section>
 
-<section class="qna" id="qna">
-  <div class="wrap">
-    <div>
-      <div class="eyebrow" style="color:#8fa6ff">Q&amp;A</div>
-      <h2>질문을 남기면,<br>선생님이 답합니다.</h2>
-      <p>수업과 자료, 상담에 관한 질문을 남겨 주세요. 비공개로 올린 질문은 본인과 선생님만 볼 수 있습니다.</p>
-      <a class="btn pri" href="#">Q&amp;A 게시판 가기</a>
-    </div>
-    <div>
-      <div class="qrow"><small>상담</small><b>비공개 질문입니다.</b><span>답변완료</span></div>
-      <div class="qrow"><small>수업</small><b>고1 기말 직전보강은 언제 하나요?</b><span>답변완료</span></div>
-      <div class="qrow"><small>자료</small><b>단어 암기장 범위 질문</b><span>답변완료</span></div>
-      <div class="qrow"><small>상담</small><b>비공개 질문입니다.</b><span>답변완료</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="faq">
+<section class="faq" id="faq">
   <div class="wrap">
     <h2>자주 묻는 질문</h2>
-    <div id="faq"></div>
+    <div id="faqList"></div>
   </div>
 </section>
 </main>
@@ -405,7 +404,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   <div class="wrap">
     <div>
       <a class="logo" href="#top"><i>M</i>MATE.<small>메이트영수 학원</small></a>
-      <p style="margin-top:12px">주소 · 사업자 정보 · 학원 등록 번호 자리</p>
+      <p style="margin-top:12px">양산 중 · 고등 영어 · 수학</p>
     </div>
     <div class="tel">문의 및 상담<b id="tel"></b></div>
   </div>
@@ -416,8 +415,14 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 const S = window.SITE, $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+const telHref = "tel:" + S.문의전화.replace(/[^0-9]/g, "");
 $("#tel").textContent = S.문의전화;
+for (const [id, txt] of [["#telTop", "☎ " + S.문의전화], ["#telBig", S.문의전화], ["#telCard", null]]) {
+  const a = $(id); a.href = telHref; if (txt) a.textContent = txt;
+}
+$("#telCardNum").textContent = S.문의전화 + " · 누르면 바로 연결";
 $("#survey").href = S.설문주소;
+$("#surveyCard").href = S.설문주소;
 
 $("#news").innerHTML = S.공지.slice(0,3).map(n =>
   `<a href="#notice"><time>${esc(n.날짜)} ${esc(n.요일)}</time><div><b>${esc(n.제목)}</b><span>공지사항</span></div></a>`).join("");
@@ -425,10 +430,7 @@ $("#news").innerHTML = S.공지.slice(0,3).map(n =>
 $("#noticeList").innerHTML = S.공지.map(n =>
   `<div class="row"><span class="badge${n.필독?"":" g"}">${n.필독?"필독":"안내"}</span><b>${esc(n.제목)}</b><time>${esc(n.날짜)}</time></div>`).join("");
 
-$("#fileList").innerHTML = S.자료실.map(f =>
-  `<div class="row"><span class="badge g">${esc(f.종류)}</span><b>${esc(f.제목)}</b><time>${esc(f.날짜)}</time></div>`).join("");
-
-$("#faq").innerHTML = S.묻는질문.map(q =>
+$("#faqList").innerHTML = S.묻는질문.map(q =>
   `<div class="q"><b>${esc(q.질문)}</b><p>${esc(q.답)}</p></div>`).join("");
 
 // 선생님 카드와 상세(소개 + 시간표 + 신청)
@@ -437,7 +439,7 @@ function drawTeachers(){
   $("#tgrid").innerHTML = S.선생님.map(t =>
     `<button class="tcard${t.id===cur?" on":""}" data-id="${t.id}">
        <div class="face">${esc(t.이름[0])}</div>
-       <b>${esc(t.이름)}<small> T</small></b><span>${esc(t.과목)} · ${esc(t.대상)}</span>
+       <b>${esc(t.이름)}<small> T</small></b><span>${t.과목 ? esc(t.과목) + " · " + esc(t.대상) : "소개 준비 중"}</span>
      </button>`).join("");
   const t = S.선생님.find(x => x.id===cur);
   $("#tdetail").innerHTML =
@@ -450,8 +452,10 @@ function drawTeachers(){
        <h4>${esc(t.이름)}T 시간표</h4>
        <table class="tt">
          <tr><th>반</th><th>요일</th><th>시간</th><th></th></tr>
-         ${t.시간표.map((c,i)=>`<tr><td>${esc(c.반)}<small>${esc(c.대상)}</small></td><td>${esc(c.요일)}</td><td>${esc(c.시간)}</td>
-           <td style="text-align:right"><a class="ap" href="#apply" data-t="${t.id}" data-c="${i}">신청</a></td></tr>`).join("")}
+         ${t.시간표.length ? t.시간표.map((c,i)=>`<tr><td>${esc(c.반)}<small>${esc(c.대상)}</small></td><td>${esc(c.요일)}</td><td>${esc(c.시간)}</td>
+           <td style="text-align:right"><a class="ap" href="#apply" data-t="${t.id}" data-c="${i}">신청</a></td></tr>`).join("")
+           : `<tr><td colspan="3" class="empty">시간표를 준비하고 있습니다. 상담 때 안내해 드립니다.</td>
+           <td style="text-align:right"><a class="ap" href="#apply" data-t="${t.id}" data-c="0">상담 신청</a></td></tr>`}
        </table>
      </div>`;
 }
@@ -466,10 +470,11 @@ $("#tdetail").addEventListener("click", e => {
 drawTeachers();
 
 // 신청서
-$("#selT").innerHTML = S.선생님.map(t=>`<option value="${t.id}">${esc(t.이름)}T · ${esc(t.과목)}</option>`).join("");
+$("#selT").innerHTML = S.선생님.map(t=>`<option value="${t.id}">${esc(t.이름)}T${t.과목 ? " · " + esc(t.과목) : ""}</option>`).join("");
 function fillClasses(){
   const t = S.선생님.find(x => x.id===$("#selT").value);
-  $("#selC").innerHTML = t.시간표.map(c=>`<option>${esc(c.반)} (${esc(c.요일)} ${esc(c.시간)})</option>`).join("");
+  $("#selC").innerHTML = t.시간표.map(c=>`<option>${esc(c.반)} (${esc(c.요일)} ${esc(c.시간)})</option>`).join("")
+    + `<option>상담 후 결정</option>`;
 }
 $("#selT").addEventListener("change", fillClasses); fillClasses();
 $("#form").addEventListener("submit", async e => {
