@@ -94,31 +94,33 @@ section{padding:72px 0}
 .board th{background:var(--blue-ll);font-weight:700}
 .board td b{color:var(--blue)}
 
-/* 선생님 */
-.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.tcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:left;transition:.15s}
-.tcard:hover{border-color:var(--blue)}
-.tcard.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
-.face{width:100%;aspect-ratio:1/1;border-radius:14px;background:linear-gradient(160deg,#eef2ff,#d6dfff);display:grid;place-items:center;font-size:56px;font-weight:850;color:#8ea2ee;margin-bottom:16px}
-.tcard b{font-size:19px;font-weight:800;display:block}
-.tcard b small{font-size:14px;font-weight:700;color:var(--blue);margin-left:2px}
-.tcard span{font-size:13.5px;color:var(--sub)}
-.tdetail{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:36px;display:grid;grid-template-columns:.8fr 1.2fr;gap:40px}
-.tdetail h3{font-size:30px;font-weight:850;letter-spacing:-.02em}
-.tdetail h3 small{font-size:17px;color:var(--blue);font-weight:800}
-.tdetail .one{font-size:16.5px;font-weight:600;margin:12px 0 16px;color:#273042}
-.tdetail ul{list-style:none;font-size:14.5px;color:#3d475a}
-.tdetail li{padding:7px 0 7px 16px;position:relative}
-.tdetail li::before{content:"";position:absolute;left:0;top:17px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
-.tdetail h4{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
-.tdetail h4::before{content:"";width:4px;height:15px;background:var(--blue);border-radius:2px}
-.tt{width:100%;border-collapse:collapse;font-size:14.5px}
-.tt th{font-size:13px;color:var(--sub);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--ink)}
-.tt td{padding:13px 10px;border-bottom:1px solid var(--line)}
-.tt td:first-child{font-weight:800}
-.tt td small{display:block;font-size:12.5px;color:var(--sub);font-weight:500}
-.tt .ap{font-size:13px;font-weight:700;color:var(--blue);border:1px solid var(--blue);border-radius:8px;padding:6px 12px;white-space:nowrap}
-.tt .ap:hover{background:var(--blue);color:#fff}
+/* 반 소개 */
+.ftabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ftabs button{font-size:14px;font-weight:700;padding:8px 17px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#3d475a}
+.ftabs button:hover{border-color:var(--ink)}
+.ftabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;text-align:left;transition:.15s;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.ccard:hover{border-color:var(--blue)}
+.ccard.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.ccard b{font-size:17.5px;font-weight:800;margin-top:4px}
+.ccard span:last-child{font-size:13px;color:var(--sub)}
+.cdetail{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:36px;display:grid;grid-template-columns:1.2fr .8fr;gap:44px}
+.cdetail h3{font-size:30px;font-weight:850;letter-spacing:-.02em;margin-top:10px}
+.cdetail .one{font-size:16.5px;font-weight:600;margin:8px 0 24px;color:#273042}
+.cdetail h4{font-size:15px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.cdetail h4::before{content:"";width:4px;height:15px;background:var(--blue);border-radius:2px}
+.feat{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.feat i{font-style:normal;font-weight:850;color:var(--blue);font-size:15px;padding-top:1px}
+.feat b{font-size:16px;font-weight:800;display:block}
+.feat p{font-size:14px;color:#3d475a;margin-top:2px}
+.cinfo dl{border-top:1px solid var(--ink);margin-bottom:20px}
+.cinfo dl div{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.cinfo dt{font-weight:800}
+.cinfo dd{color:#273042}
+.cinfo .btn{width:100%;margin-top:8px}
+.ex{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;color:#4a5262;background:#eef0f4;border-radius:6px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+a.chip:hover{border-color:var(--blue)}
 
 /* 자료 */
 .media h2.big{font-size:44px;font-weight:850;letter-spacing:-.03em;line-height:1.2;margin:6px 0 26px}
@@ -202,11 +204,13 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 @media(max-width:920px){
   nav,.pills{display:none}
   .hd{justify-content:space-between}
-  .hero .wrap,.feature,.tdetail,.mgrid,.two,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
+  .hero .wrap,.feature,.cdetail,.mgrid,.two,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
   h1{font-size:52px}
   .photo{height:300px;border-radius:24px}
   .news{border-radius:18px;margin-bottom:24px}
-  .grid3,.tgrid,.chips{grid-template-columns:1fr 1fr}
+  .grid3,.cgrid,.chips{grid-template-columns:1fr 1fr}
+  .cdetail{padding:24px;gap:28px}
+  .wrap{padding:0 18px}
   .feature{padding:30px}
   .feature h2,.apply h2,.qna h2,.media h2.big{font-size:34px}
   form{grid-template-columns:1fr}
@@ -221,8 +225,8 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <a class="logo" href="#top"><i>M</i>MATE.<small>메이트영수 학원</small></a>
     <nav>
       <a href="#notice">공지사항</a>
-      <a href="#teachers">선생님 소개</a>
-      <a href="#teachers">시간표</a>
+      <a href="#classes">반 소개</a>
+      <a href="#classes">시간표</a>
       <a href="#materials">자료</a>
       <a href="#apply">수업 신청</a>
       <a href="#faq">자주 묻는 질문</a>
@@ -238,9 +242,9 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div>
       <div class="eyebrow">양산 중 · 고등 영어 · 수학 전문</div>
       <h1>이번 시험도,<br><em>메이트.</em></h1>
-      <p class="lead">선생님 소개와 반별 시간표, 수업 신청까지 한곳에서 확인하세요.</p>
+      <p class="lead">반별 특징과 시간표, 수업 신청까지 한곳에서 확인하세요.</p>
       <div class="btns">
-        <a class="btn pri" href="#teachers">시간표 보기</a>
+        <a class="btn pri" href="#classes">반 · 시간표 보기</a>
         <a class="btn sec" href="#apply">수업 신청하기</a>
       </div>
       <div class="news">
@@ -257,9 +261,9 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div class="sh"><h2>바로가기</h2></div>
     <div class="grid3">
       <a class="card" href="#notice"><b>공지사항</b><p>개강 · 휴강 · 시험 대비 일정 안내</p></a>
-      <a class="card" href="#teachers"><b>선생님 소개</b><p>선생님별 수업 방식과 담당 학년</p></a>
-      <a class="card" href="#teachers"><b>시간표</b><p>반별 요일 · 시간 한눈에 보기</p></a>
-      <a class="card" href="#apply"><b>수업 신청</b><p>선생님과 반을 골라 바로 신청</p></a>
+      <a class="card" href="#classes"><b>반 소개</b><p>반마다 다른 수업 방식과 특징</p></a>
+      <a class="card" href="#classes"><b>시간표</b><p>반별 요일 · 시간 한눈에 보기</p></a>
+      <a class="card" href="#apply"><b>수업 신청</b><p>반을 골라 바로 신청</p></a>
       <a class="card" href="#materials"><b>메이트 자료</b><p>한문장 · 분석지 · 동형 시험 · 주간지</p></a>
       <a class="card" href="#faq"><b>자주 묻는 질문</b><p>반 편성 · 신청 · 상담 안내</p></a>
       <a class="card" href="#grades"><b>학년별 수업</b><p>중등 · 고1 · 고2 · 고3 · 방학 관리반</p></a>
@@ -283,7 +287,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
           <div><dt>직접 만든 자료</dt><dd>학교 시험을 분석한 동형 시험과 직전보강</dd></div>
         </dl>
         <div class="btns">
-          <a class="btn pri" href="#apply">반 안내 · 신청</a>
+          <a class="btn pri" href="#classes" data-go="고3">4개 반 자세히 보기</a>
           <a class="btn sec" id="survey" target="_blank" rel="noopener">반 배정 설문하기</a>
         </div>
       </div>
@@ -299,12 +303,13 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   </div>
 </section>
 
-<section id="teachers" style="padding-top:8px">
+<section id="classes" style="padding-top:8px">
   <div class="wrap">
-    <div class="sh"><h2>선생님 소개 · 시간표</h2><a href="#apply">수업 신청하기 →</a></div>
-    <div class="tgrid" id="tgrid"></div>
-    <div class="tdetail" id="tdetail"></div>
-    <p class="ttnote">※ 시간표는 확정 전 예시이며 바뀔 수 있습니다. 정확한 반과 시간은 상담 때 안내해 드립니다.</p>
+    <div class="sh"><h2>반 소개 · 시간표</h2><a href="#apply">수업 신청하기 →</a></div>
+    <div class="ftabs" id="ftabs"></div>
+    <div class="cgrid" id="cgrid"></div>
+    <div class="cdetail" id="cdetail"></div>
+    <p class="ttnote">※ ‘확정 전 예시’ 표시가 붙은 요일 · 시간은 바뀔 수 있습니다. 정확한 반과 시간은 상담 때 안내해 드립니다.</p>
   </div>
 </section>
 
@@ -329,13 +334,13 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 
 <section style="padding-top:0" id="grades">
   <div class="wrap">
-    <div class="sh"><h2>학년별 수업</h2><a href="#teachers">선생님별 시간표 보기 →</a></div>
+    <div class="sh"><h2>학년별 수업</h2><a href="#classes">반별 시간표 보기 →</a></div>
     <div class="chips">
-      <div class="chip"><i>중</i><div><small>중등</small><b>중1 · 중2 · 중3</b></div></div>
-      <div class="chip"><i>고1</i><div><small>고등</small><b>공통영어</b></div></div>
-      <div class="chip"><i>고2</i><div><small>고등</small><b>영어 I · II</b></div></div>
-      <div class="chip"><i>고3</i><div><small>고등</small><b>내신 + 수능</b></div></div>
-      <div class="chip"><i>M</i><div><small>방학</small><b>엠베스트 관리반</b></div></div>
+      <a class="chip" href="#classes" data-go="중등"><i>중</i><div><small>중등</small><b>중1 · 중2 · 중3</b></div></a>
+      <a class="chip" href="#classes" data-go="고1"><i>고1</i><div><small>고등</small><b>공통영어</b></div></a>
+      <a class="chip" href="#classes" data-go="고2"><i>고2</i><div><small>고등</small><b>영어 I · II</b></div></a>
+      <a class="chip" href="#classes" data-go="고3"><i>고3</i><div><small>고등</small><b>내신 + 수능</b></div></a>
+      <a class="chip" href="#classes" data-go="방학"><i>M</i><div><small>방학</small><b>엠베스트 관리반</b></div></a>
     </div>
   </div>
 </section>
@@ -363,9 +368,9 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div>
       <div class="eyebrow">수업 신청</div>
       <h2>신청을 남기면,<br><em>전화로 안내합니다.</em></h2>
-      <p>선생님과 반을 고르고 연락처를 남겨 주세요. 확인한 뒤 상담 일정을 잡아 드립니다.</p>
+      <p>반을 고르고 연락처를 남겨 주세요. 어느 반이 맞을지 모르겠다면 ‘상담 후 결정’을 고르시면 됩니다.</p>
       <div class="steps">
-        <div><i>1</i>선생님 · 반 고르기</div>
+        <div><i>1</i>반 고르기</div>
         <div><i>2</i>학생 정보와 연락처 남기기</div>
         <div><i>3</i>전화 상담 뒤 반 배정</div>
       </div>
@@ -373,8 +378,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <form id="form">
       <label>학생 이름<input name="이름" required placeholder="홍길동"></label>
       <label>학교 · 학년<input name="학교" required placeholder="양산남부고 1학년"></label>
-      <label>선생님<select name="선생님" id="selT"></select></label>
-      <label>반<select name="반" id="selC"></select></label>
+      <label class="full">듣고 싶은 반<select name="반" id="selC"></select></label>
       <label>학생 연락처<input name="학생전화" type="tel" placeholder="010-0000-0000"></label>
       <label>부모님 연락처<input name="부모전화" type="tel" required placeholder="010-0000-0000"></label>
       <label class="full">하고 싶은 말<textarea name="말" placeholder="현재 성적, 상담 받기 편한 시간 등을 적어 주세요."></textarea></label>
@@ -410,7 +414,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   </div>
 </footer>
 
-<script src="site-data.js"></script>
+<script src="site-data.js?v=20261207"></script>
 <script>
 const S = window.SITE, $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -433,68 +437,87 @@ $("#noticeList").innerHTML = S.공지.map(n =>
 $("#faqList").innerHTML = S.묻는질문.map(q =>
   `<div class="q"><b>${esc(q.질문)}</b><p>${esc(q.답)}</p></div>`).join("");
 
-// 선생님 카드와 상세(소개 + 시간표 + 신청)
-let cur = S.선생님[0].id;
-function drawTeachers(){
-  $("#tgrid").innerHTML = S.선생님.map(t =>
-    `<button class="tcard${t.id===cur?" on":""}" data-id="${t.id}">
-       <div class="face">${esc(t.이름[0])}</div>
-       <b>${esc(t.이름)}<small> T</small></b><span>${t.과목 ? esc(t.과목) + " · " + esc(t.대상) : "소개 준비 중"}</span>
+// 반 소개: 고르기 단추 + 반 카드 + 상세(특징 · 수업 안내 · 신청)
+const when = c => c.요일 && c.시간 ? c.요일 + " " + c.시간 : "";
+let filt = "전체", cur = S.반[0].id;
+function drawClasses(){
+  const list = S.반.filter(c => filt === "전체" || c.구분 === filt);
+  if (!list.some(c => c.id === cur)) cur = list[0].id;
+  $("#ftabs").innerHTML = ["전체", ...S.구분].map(g =>
+    `<button class="${g===filt?"on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+  $("#cgrid").innerHTML = list.map(c =>
+    `<button class="ccard${c.id===cur?" on":""}" data-id="${esc(c.id)}">
+       <span class="tag">${esc(c.구분)}</span><b>${esc(c.이름)}</b><span>${esc(c.대상)}</span>
      </button>`).join("");
-  const t = S.선생님.find(x => x.id===cur);
-  $("#tdetail").innerHTML =
+  const c = S.반.find(x => x.id === cur);
+  const rows = [
+    ["대상", esc(c.대상)],
+    ["요일 · 시간", when(c) ? esc(c.요일) + "<br>" + esc(c.시간) + (c.예시 ? '<em class="ex">확정 전 예시</em>' : "") : "상담 때 안내해 드립니다"],
+    c.기간 && ["기간", esc(c.기간)],
+    c.휴강 && ["휴강", esc(c.휴강)],
+    c.수강료 && ["수강료", esc(c.수강료)]
+  ].filter(Boolean);
+  const feats = (c.특징 || []).map((f, i) =>
+    `<div class="feat"><i>${String(i+1).padStart(2,"0")}</i><div><b>${esc(f.제목)}</b><p>${esc(f.설명)}</p></div></div>`).join("");
+  $("#cdetail").innerHTML =
     `<div>
-       <h3>${esc(t.이름)} <small>선생님</small></h3>
-       <p class="one">${esc(t.한줄)}</p>
-       <ul>${t.소개.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
+       <span class="tag">${esc(c.구분)}</span>
+       <h3>${esc(c.이름)}</h3>
+       <p class="one">${esc(c.한줄)}</p>
+       ${feats ? `<h4>이 반의 특징</h4>${feats}` : ""}
      </div>
-     <div>
-       <h4>${esc(t.이름)}T 시간표</h4>
-       <table class="tt">
-         <tr><th>반</th><th>요일</th><th>시간</th><th></th></tr>
-         ${t.시간표.length ? t.시간표.map((c,i)=>`<tr><td>${esc(c.반)}<small>${esc(c.대상)}</small></td><td>${esc(c.요일)}</td><td>${esc(c.시간)}</td>
-           <td style="text-align:right"><a class="ap" href="#apply" data-t="${t.id}" data-c="${i}">신청</a></td></tr>`).join("")
-           : `<tr><td colspan="3" class="empty">시간표를 준비하고 있습니다. 상담 때 안내해 드립니다.</td>
-           <td style="text-align:right"><a class="ap" href="#apply" data-t="${t.id}" data-c="0">상담 신청</a></td></tr>`}
-       </table>
+     <div class="cinfo">
+       <h4>수업 안내</h4>
+       <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>
+       ${c.신청주소
+         ? `<a class="btn pri" href="${esc(c.신청주소)}" target="_blank" rel="noopener">이 반 신청서 열기</a>`
+         : `<a class="btn pri ap" href="#apply" data-id="${esc(c.id)}">이 반 신청하기</a>`}
+       <a class="btn sec" href="${telHref}">전화로 문의하기</a>
      </div>`;
 }
-$("#tgrid").addEventListener("click", e => {
-  const b = e.target.closest(".tcard"); if(!b) return;
-  cur = b.dataset.id; drawTeachers();
+$("#ftabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  filt = b.dataset.g; drawClasses();
 });
-$("#tdetail").addEventListener("click", e => {
-  const a = e.target.closest(".ap"); if(!a) return;
-  $("#selT").value = a.dataset.t; fillClasses(); $("#selC").selectedIndex = +a.dataset.c;
+$("#cgrid").addEventListener("click", e => {
+  const b = e.target.closest(".ccard"); if (!b) return;
+  cur = b.dataset.id; drawClasses();
+  if (innerWidth < 920) $("#cdetail").scrollIntoView({ behavior: "smooth", block: "start" });
 });
-drawTeachers();
+$("#cdetail").addEventListener("click", e => {
+  const a = e.target.closest(".ap"); if (!a) return;
+  $("#selC").value = a.dataset.id;
+});
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-go]"); if (!a) return;
+  filt = a.dataset.go; drawClasses();
+});
+drawClasses();
 
-// 신청서
-$("#selT").innerHTML = S.선생님.map(t=>`<option value="${t.id}">${esc(t.이름)}T${t.과목 ? " · " + esc(t.과목) : ""}</option>`).join("");
-function fillClasses(){
-  const t = S.선생님.find(x => x.id===$("#selT").value);
-  $("#selC").innerHTML = t.시간표.map(c=>`<option>${esc(c.반)} (${esc(c.요일)} ${esc(c.시간)})</option>`).join("")
-    + `<option>상담 후 결정</option>`;
-}
-$("#selT").addEventListener("change", fillClasses); fillClasses();
+// 신청서: 반 고르기(구분별로 묶음)
+$("#selC").innerHTML = `<option value="">상담 후 결정</option>` + S.구분.map(g => {
+  const cs = S.반.filter(c => c.구분 === g);
+  return cs.length ? `<optgroup label="${esc(g)}">${cs.map(c =>
+    `<option value="${esc(c.id)}">${esc(c.이름)}${when(c) ? " (" + esc(when(c)) + ")" : ""}</option>`).join("")}</optgroup>` : "";
+}).join("");
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, d = $("#done"), btn = f.querySelector("button[type=submit]");
-  const t = S.선생님.find(x => x.id === $("#selT").value);
-  const body = new URLSearchParams({
-    name: f.이름.value.trim(), school: f.학교.value.trim(),
-    teacher: t.이름 + "T", cls: $("#selC").value,
-    phone: f.학생전화.value.trim(), parent: f.부모전화.value.trim(),
-    msg: f.말.value.trim(), website: f.website.value
-  });
   btn.disabled = true; btn.textContent = "보내는 중…";
   d.style.display = "block"; d.style.background = ""; d.style.color = "";
   try {
+    const sel = $("#selC"), c = S.반.find(x => x.id === sel.value);
+    const body = new URLSearchParams({
+      name: f.이름.value.trim(), school: f.학교.value.trim(),
+      teacher: c ? c.구분 : "상담", cls: sel.options[sel.selectedIndex].textContent,
+      phone: f.학생전화.value.trim(), parent: f.부모전화.value.trim(),
+      msg: f.말.value.trim(), website: f.website.value
+    });
     const r = await fetch(S.신청주소, { method: "POST", body });
     const j = await r.json();
     if (!j.ok) throw new Error(j.msg || "fail");
     d.textContent = "신청이 접수되었습니다. 확인한 뒤 남겨 주신 연락처로 안내해 드리겠습니다.";
-    f.reset(); fillClasses();
+    f.reset();
   } catch (err) {
     d.style.background = "#fff1f0"; d.style.color = "#c0362c";
     d.textContent = "신청을 보내지 못했습니다. 잠시 뒤 다시 시도하시거나 " + S.문의전화 + "로 연락해 주세요.";
