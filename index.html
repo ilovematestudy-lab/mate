@@ -122,6 +122,20 @@ section{padding:72px 0}
 .ex{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;color:#4a5262;background:#eef0f4;border-radius:6px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 a.chip:hover{border-color:var(--blue)}
 
+/* 오시는 길 */
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.branch{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px 30px}
+.branch small{font-size:13px;font-weight:700;color:var(--blue)}
+.branch h3{font-size:26px;font-weight:850;letter-spacing:-.02em;margin:2px 0 14px}
+.branch dl div{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.branch dt{font-weight:800}
+.branch dd a{font-weight:700;color:var(--blue)}
+.branch .btns{margin:18px 0 0}
+.tels{margin-top:14px;display:grid;gap:6px}
+.tels a{display:flex;align-items:baseline;gap:12px;font-size:24px;font-weight:850;color:var(--blue);letter-spacing:-.01em}
+.tels a small{font-size:14px;font-weight:700;color:var(--ink);min-width:62px}
+footer .addr{margin-top:12px;line-height:1.8}
+
 /* 자료 */
 .media h2.big{font-size:44px;font-weight:850;letter-spacing:-.03em;line-height:1.2;margin:6px 0 26px}
 .media h2.big em{font-style:normal;color:var(--blue)}
@@ -138,7 +152,7 @@ a.chip:hover{border-color:var(--blue)}
 .mitem p{font-size:13.5px;color:var(--sub)}
 
 /* 학년 */
-.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .chip{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center}
 .chip i{width:38px;height:38px;border-radius:50%;background:var(--blue-l);color:var(--blue);display:grid;place-items:center;font-style:normal;font-weight:850;font-size:14px;flex:none}
 .chip small{display:block;font-size:11.5px;color:var(--sub)}
@@ -204,7 +218,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 @media(max-width:920px){
   nav,.pills{display:none}
   .hd{justify-content:space-between}
-  .hero .wrap,.feature,.cdetail,.mgrid,.two,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
+  .hero .wrap,.feature,.cdetail,.mgrid,.two,.branches,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
   h1{font-size:52px}
   .photo{height:300px;border-radius:24px}
   .news{border-radius:18px;margin-bottom:24px}
@@ -230,6 +244,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <a href="#materials">자료</a>
       <a href="#apply">수업 신청</a>
       <a href="#faq">자주 묻는 질문</a>
+      <a href="#branches">오시는 길</a>
     </nav>
     <a class="pills" id="telTop" style="padding:9px 16px"></a>
     <a class="login" href="#apply">수업 신청</a>
@@ -240,7 +255,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 <div class="hero">
   <div class="wrap">
     <div>
-      <div class="eyebrow">양산 중 · 고등 영어 · 수학 전문</div>
+      <div class="eyebrow">양산 초 · 중 · 고 영어 · 수학 | 남부동점 · 석산점</div>
       <h1>이번 시험도,<br><em>메이트.</em></h1>
       <p class="lead">반별 특징과 시간표, 수업 신청까지 한곳에서 확인하세요.</p>
       <div class="btns">
@@ -266,7 +281,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <a class="card" href="#apply"><b>수업 신청</b><p>반을 골라 바로 신청</p></a>
       <a class="card" href="#materials"><b>메이트 자료</b><p>한문장 · 분석지 · 동형 시험 · 주간지</p></a>
       <a class="card" href="#faq"><b>자주 묻는 질문</b><p>반 편성 · 신청 · 상담 안내</p></a>
-      <a class="card" href="#grades"><b>학년별 수업</b><p>중등 · 고1 · 고2 · 고3 · 방학 관리반</p></a>
+      <a class="card" href="#branches"><b>오시는 길</b><p>남부동점 · 석산점 주소와 지도</p></a>
       <a class="card" id="surveyCard" target="_blank" rel="noopener"><b>고3 반 배정 설문 <span class="tag">고3</span></b><p>2027 고3 영어 4개 반 배정</p></a>
       <a class="card" id="telCard"><b>전화 상담</b><p id="telCardNum"></p></a>
     </div>
@@ -336,12 +351,20 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   <div class="wrap">
     <div class="sh"><h2>학년별 수업</h2><a href="#classes">반별 시간표 보기 →</a></div>
     <div class="chips">
-      <a class="chip" href="#classes" data-go="중등"><i>중</i><div><small>중등</small><b>중1 · 중2 · 중3</b></div></a>
+      <a class="chip" href="#classes" data-go="초등"><i>초</i><div><small>초등</small><b>초등부</b></div></a>
+      <a class="chip" href="#classes" data-go="중등"><i>중</i><div><small>중등</small><b>중1 ~ 3</b></div></a>
       <a class="chip" href="#classes" data-go="고1"><i>고1</i><div><small>고등</small><b>공통영어</b></div></a>
       <a class="chip" href="#classes" data-go="고2"><i>고2</i><div><small>고등</small><b>영어 I · II</b></div></a>
       <a class="chip" href="#classes" data-go="고3"><i>고3</i><div><small>고등</small><b>내신 + 수능</b></div></a>
-      <a class="chip" href="#classes" data-go="방학"><i>M</i><div><small>방학</small><b>엠베스트 관리반</b></div></a>
+      <a class="chip" href="#classes" data-go="방학"><i>M</i><div><small>방학 · 엠베스트</small><b>관리반</b></div></a>
     </div>
+  </div>
+</section>
+
+<section id="branches" style="padding-top:0">
+  <div class="wrap">
+    <div class="sh"><h2>오시는 길</h2><a href="#apply">수업 신청하기 →</a></div>
+    <div class="branches" id="branchList"></div>
   </div>
 </section>
 
@@ -354,7 +377,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div class="panel contact">
       <div class="sh"><h2>상담 안내</h2></div>
       <p>수업 신청서를 남기시거나 전화로 문의해 주세요. 학생의 현재 성적과 학교 시험 일정을 함께 살펴보고 맞는 반을 안내해 드립니다.</p>
-      <a class="big-tel" id="telBig"></a>
+      <div class="tels" id="telList"></div>
       <div class="btns" style="margin:18px 0 0">
         <a class="btn pri" href="#apply">수업 신청하기</a>
         <a class="btn sec" href="#faq">자주 묻는 질문</a>
@@ -368,9 +391,9 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div>
       <div class="eyebrow">수업 신청</div>
       <h2>신청을 남기면,<br><em>전화로 안내합니다.</em></h2>
-      <p>반을 고르고 연락처를 남겨 주세요. 어느 반이 맞을지 모르겠다면 ‘상담 후 결정’을 고르시면 됩니다.</p>
+      <p>지점과 반을 고르고 연락처를 남겨 주세요. 어느 반이 맞을지 모르겠다면 ‘상담 후 결정’을 고르시면 됩니다.</p>
       <div class="steps">
-        <div><i>1</i>반 고르기</div>
+        <div><i>1</i>지점 · 반 고르기</div>
         <div><i>2</i>학생 정보와 연락처 남기기</div>
         <div><i>3</i>전화 상담 뒤 반 배정</div>
       </div>
@@ -378,7 +401,8 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <form id="form">
       <label>학생 이름<input name="이름" required placeholder="홍길동"></label>
       <label>학교 · 학년<input name="학교" required placeholder="양산남부고 1학년"></label>
-      <label class="full">듣고 싶은 반<select name="반" id="selC"></select></label>
+      <label>다닐 지점<select name="지점" id="selB"></select></label>
+      <label>듣고 싶은 반<select name="반" id="selC"></select></label>
       <label>학생 연락처<input name="학생전화" type="tel" placeholder="010-0000-0000"></label>
       <label>부모님 연락처<input name="부모전화" type="tel" required placeholder="010-0000-0000"></label>
       <label class="full">하고 싶은 말<textarea name="말" placeholder="현재 성적, 상담 받기 편한 시간 등을 적어 주세요."></textarea></label>
@@ -408,20 +432,38 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   <div class="wrap">
     <div>
       <a class="logo" href="#top"><i>M</i>MATE.<small>메이트영수 학원</small></a>
-      <p style="margin-top:12px">양산 중 · 고등 영어 · 수학</p>
+      <p style="margin-top:12px">양산 초 · 중 · 고 영어 · 수학</p>
+      <p class="addr" id="addr"></p>
     </div>
     <div class="tel">문의 및 상담<b id="tel"></b></div>
   </div>
 </footer>
 
-<script src="site-data.js?v=20261207"></script>
+<script src="site-data.js?v=20261208"></script>
 <script>
 const S = window.SITE, $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const telHref = "tel:" + S.문의전화.replace(/[^0-9]/g, "");
 $("#tel").textContent = S.문의전화;
-for (const [id, txt] of [["#telTop", "☎ " + S.문의전화], ["#telBig", S.문의전화], ["#telCard", null]]) {
+const telOf = n => "tel:" + n.replace(/[^0-9]/g, "");
+$("#branchList").innerHTML = S.지점.map(b =>
+  `<div class="branch">
+     <small>메이트영수 학원</small>
+     <h3>${esc(b.이름)}</h3>
+     <dl>
+       <div><dt>주소</dt><dd>${esc(b.주소)}</dd></div>
+       <div><dt>전화</dt><dd><a href="${telOf(b.전화)}">${esc(b.전화)}</a></dd></div>
+     </dl>
+     <div class="btns">
+       <a class="btn pri" href="${esc(b.지도)}" target="_blank" rel="noopener">네이버 지도에서 보기</a>
+       <a class="btn sec" href="${telOf(b.전화)}">전화하기</a>
+     </div>
+   </div>`).join("");
+$("#telList").innerHTML = S.지점.map(b =>
+  `<a href="${telOf(b.전화)}"><small>${esc(b.이름)}</small>${esc(b.전화)}</a>`).join("");
+$("#addr").innerHTML = S.지점.map(b => `${esc(b.이름)} · ${esc(b.주소)} · ${esc(b.전화)}`).join("<br>");
+for (const [id, txt] of [["#telTop", "☎ " + S.문의전화], ["#telCard", null]]) {
   const a = $(id); a.href = telHref; if (txt) a.textContent = txt;
 }
 $("#telCardNum").textContent = S.문의전화 + " · 누르면 바로 연결";
@@ -439,7 +481,7 @@ $("#faqList").innerHTML = S.묻는질문.map(q =>
 
 // 반 소개: 고르기 단추 + 반 카드 + 상세(특징 · 수업 안내 · 신청)
 const when = c => c.요일 && c.시간 ? c.요일 + " " + c.시간 : "";
-let filt = "전체", cur = S.반[0].id;
+let filt = "전체", cur = (S.반.find(c => c.특징 && c.특징.length) || S.반[0]).id;
 function drawClasses(){
   const list = S.반.filter(c => filt === "전체" || c.구분 === filt);
   if (!list.some(c => c.id === cur)) cur = list[0].id;
@@ -452,6 +494,7 @@ function drawClasses(){
   const c = S.반.find(x => x.id === cur);
   const rows = [
     ["대상", esc(c.대상)],
+    c.지점 && ["지점", esc(c.지점)],
     ["요일 · 시간", when(c) ? esc(c.요일) + "<br>" + esc(c.시간) + (c.예시 ? '<em class="ex">확정 전 예시</em>' : "") : "상담 때 안내해 드립니다"],
     c.기간 && ["기간", esc(c.기간)],
     c.휴강 && ["휴강", esc(c.휴강)],
@@ -494,7 +537,8 @@ document.addEventListener("click", e => {
 });
 drawClasses();
 
-// 신청서: 반 고르기(구분별로 묶음)
+// 신청서: 지점 고르기 + 반 고르기(구분별로 묶음)
+$("#selB").innerHTML = S.지점.map(b => `<option>${esc(b.이름)}</option>`).join("") + `<option>상담 후 결정</option>`;
 $("#selC").innerHTML = `<option value="">상담 후 결정</option>` + S.구분.map(g => {
   const cs = S.반.filter(c => c.구분 === g);
   return cs.length ? `<optgroup label="${esc(g)}">${cs.map(c =>
@@ -509,7 +553,7 @@ $("#form").addEventListener("submit", async e => {
     const sel = $("#selC"), c = S.반.find(x => x.id === sel.value);
     const body = new URLSearchParams({
       name: f.이름.value.trim(), school: f.학교.value.trim(),
-      teacher: c ? c.구분 : "상담", cls: sel.options[sel.selectedIndex].textContent,
+      teacher: $("#selB").value + " · " + (c ? c.구분 : "상담"), cls: sel.options[sel.selectedIndex].textContent,
       phone: f.학생전화.value.trim(), parent: f.부모전화.value.trim(),
       msg: f.말.value.trim(), website: f.website.value
     });
