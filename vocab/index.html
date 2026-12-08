@@ -140,8 +140,9 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .sub.en{font-family:var(--display);font-size:19px}
 .tools{display:flex;justify-content:center;gap:6px}
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:150px;justify-content:center}
-.choices{display:flex;flex-direction:column;gap:10px}
-.choice{width:100%;display:flex;align-items:center;gap:12px;text-align:left;min-height:54px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;list-style:none;margin:0;padding:0}
+.choices li{display:flex}
+.choice{width:100%;height:100%;min-height:76px;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
 .choice .num{flex:none;font-size:20px;color:var(--ink-2);line-height:1}
 .choice .tx{overflow-wrap:anywhere;min-width:0}
 .choice.en .tx{font-family:var(--display);font-size:19px;font-weight:600}
