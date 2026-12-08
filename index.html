@@ -324,7 +324,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
         </dl>
         <div class="btns">
           <a class="btn pri" href="#apply" data-diag="1">진단 테스트 신청하기</a>
-          <a class="btn sec" id="diagTel">전화로 예약하기</a>
+          <span id="diagTel"></span>
         </div>
       </div>
       <div class="dsteps">
@@ -592,7 +592,9 @@ drawClasses();
 const 과목들 = S.진단과목 || ["영어", "수학"];
 $("#diagSub").textContent = 과목들.join(" · ");
 $("#diagPlace").textContent = S.지점.map(b => b.이름).join(" · ") + " (다니기 편한 곳)";
-$("#diagTel").href = telHref;
+// 전화 예약: 지점마다 그 지점 번호로 걸리는 단추
+$("#diagTel").outerHTML = S.지점.map(b =>
+  `<a class="btn sec" href="${telOf(b.전화)}">${esc(b.이름)} 전화</a>`).join("\n");
 $("#selS").innerHTML = [...과목들, 과목들.join(" · ")].map(s => `<option>${esc(s)}</option>`).join("");
 const syncK = () => { $("#selS").disabled = $("#selK").value !== "무료 진단 테스트"; };
 $("#selK").addEventListener("change", syncK); syncK();
