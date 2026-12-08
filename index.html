@@ -78,6 +78,22 @@ section{padding:72px 0}
 .card::after{content:"→";position:absolute;right:20px;top:20px;color:#b3bac6;font-weight:700}
 .tag{font-size:11px;font-weight:700;color:var(--blue-d);background:var(--blue-l);padding:2px 8px;border-radius:999px}
 
+/* 무료 진단 테스트 */
+.diag{background:#fff;border:1px solid var(--line);border-radius:28px;padding:48px 52px;display:grid;grid-template-columns:.95fr 1.05fr;gap:48px;align-items:center}
+.diag h2{font-size:42px;font-weight:850;letter-spacing:-.03em;line-height:1.18;margin:10px 0 14px}
+.diag h2 em{font-style:normal;color:var(--blue)}
+.diag .say{color:#3d475a;font-size:15.5px}
+.diag dl{margin-top:22px;border-top:1px solid var(--line)}
+.diag dl div{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.diag dt{font-weight:800}
+.diag dd{color:#3d475a}
+.diag .btns{margin:24px 0 0}
+.dsteps{display:grid;gap:12px}
+.dstep{display:grid;grid-template-columns:48px 1fr;gap:16px;align-items:start;background:var(--blue-ll);border-radius:18px;padding:20px 22px}
+.dstep i{width:48px;height:48px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-weight:850;font-size:18px;display:grid;place-items:center}
+.dstep b{display:block;font-size:17px;font-weight:800;margin-top:2px}
+.dstep p{font-size:14px;color:#3d475a;margin-top:2px}
+
 /* 특집 */
 .feature{background:var(--blue-l);border-radius:28px;padding:56px;display:grid;grid-template-columns:1fr .9fr;gap:40px;align-items:center}
 .feature h2{font-size:46px;font-weight:850;letter-spacing:-.03em;line-height:1.15;margin:10px 0 8px}
@@ -184,6 +200,7 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:var(--bg);bo
 label{font-size:13px;font-weight:700;display:grid;gap:6px}
 label.full{grid-column:1/-1}
 input,select,textarea{font:inherit;font-size:15px;font-weight:500;height:46px;border:1px solid #cfd5df;border-radius:10px;padding:0 13px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:#f3f5f9;color:#a3abba}
 textarea{height:92px;padding:11px 13px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
 .agree{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:500;color:#3d475a}
@@ -221,7 +238,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
 @media(max-width:920px){
   nav,.pills{display:none}
   .hd{justify-content:space-between}
-  .hero .wrap,.feature,.cdetail,.mgrid,.two,.branches,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
+  .hero .wrap,.feature,.diag,.cdetail,.mgrid,.two,.branches,.apply .wrap,.qna .wrap,.faq .q{grid-template-columns:1fr}
   h1{font-size:52px}
   .photo{height:300px;border-radius:24px}
   .news{border-radius:18px;margin-bottom:24px}
@@ -229,7 +246,8 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   .cdetail{padding:24px;gap:28px}
   .wrap{padding:0 18px}
   .feature{padding:30px}
-  .feature h2,.apply h2,.qna h2,.media h2.big{font-size:34px}
+  .diag{padding:30px}
+  .feature h2,.diag h2,.apply h2,.qna h2,.media h2.big{font-size:34px}
   form{grid-template-columns:1fr}
   footer .wrap{flex-direction:column;align-items:flex-start}
 }
@@ -243,7 +261,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <nav>
       <a href="#notice">공지사항</a>
       <a href="#classes">반 소개</a>
-      <a href="#classes">시간표</a>
+      <a href="#diag">무료 진단 테스트</a>
       <a href="#materials">자료</a>
       <a href="#apply">수업 신청</a>
       <a href="#faq">자주 묻는 질문</a>
@@ -263,7 +281,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       <p class="lead">반별 특징과 시간표, 수업 신청까지 한곳에서 확인하세요.</p>
       <div class="btns">
         <a class="btn pri" href="#classes">반 · 시간표 보기</a>
-        <a class="btn sec" href="#apply">수업 신청하기</a>
+        <a class="btn sec" href="#diag">무료 진단 테스트</a>
       </div>
       <div class="news">
         <h3>새 소식</h3>
@@ -280,13 +298,41 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div class="grid3">
       <a class="card" href="#notice"><b>공지사항</b><p>개강 · 휴강 · 시험 대비 일정 안내</p></a>
       <a class="card" href="#classes"><b>반 소개</b><p>반마다 다른 수업 방식과 특징</p></a>
-      <a class="card" href="#classes"><b>시간표</b><p>반별 요일 · 시간 한눈에 보기</p></a>
+      <a class="card" href="#diag"><b>무료 진단 테스트 <span class="tag">무료</span></b><p>영어 · 수학 실력 진단 뒤 맞는 반 안내</p></a>
       <a class="card" href="#apply"><b>수업 신청</b><p>반을 골라 바로 신청</p></a>
       <a class="card" href="#materials"><b>메이트 자료</b><p>한문장 · 분석지 · 동형 시험 · 주간지</p></a>
       <a class="card" href="#faq"><b>자주 묻는 질문</b><p>반 편성 · 신청 · 상담 안내</p></a>
       <a class="card" href="#branches"><b>오시는 길</b><p>남부동점 · 석산점 주소와 지도</p></a>
       <a class="card" id="surveyCard" target="_blank" rel="noopener"><b>고3 반 배정 설문 <span class="tag">고3</span></b><p>2027 고3 영어 4개 반 배정</p></a>
       <a class="card" id="telCard"><b>전화 상담</b><p id="telCardNum"></p></a>
+    </div>
+  </div>
+</section>
+
+<section id="diag" style="padding-top:0">
+  <div class="wrap">
+    <div class="diag">
+      <div>
+        <div class="eyebrow">무료 진단 테스트</div>
+        <h2>지금 실력부터,<br><em>정확하게 봅니다.</em></h2>
+        <p class="say">학원에서 영어 · 수학 진단 테스트를 보고, 결과를 바탕으로 학생에게 맞는 반과 공부 방향을 상담해 드립니다. 비용은 들지 않습니다.</p>
+        <dl>
+          <div><dt>과목</dt><dd id="diagSub"></dd></div>
+          <div><dt>대상</dt><dd>초등 · 중등 · 고등</dd></div>
+          <div><dt>장소</dt><dd id="diagPlace"></dd></div>
+          <div><dt>비용</dt><dd>무료</dd></div>
+        </dl>
+        <div class="btns">
+          <a class="btn pri" href="#apply" data-diag="1">진단 테스트 신청하기</a>
+          <a class="btn sec" id="diagTel">전화로 예약하기</a>
+        </div>
+      </div>
+      <div class="dsteps">
+        <div class="dstep"><i>1</i><div><b>신청</b><p>홈페이지 신청서나 전화로 신청해 주세요. 과목과 지점을 고르시면 됩니다.</p></div></div>
+        <div class="dstep"><i>2</i><div><b>날짜 정하기</b><p>확인한 뒤 연락드려 테스트 볼 날짜와 시간을 함께 정합니다.</p></div></div>
+        <div class="dstep"><i>3</i><div><b>학원에서 테스트</b><p>학년에 맞는 진단 테스트를 학원에서 봅니다.</p></div></div>
+        <div class="dstep"><i>4</i><div><b>결과 상담</b><p>결과를 함께 보며 부족한 부분과 맞는 반을 안내해 드립니다.</p></div></div>
+      </div>
     </div>
   </div>
 </section>
@@ -394,7 +440,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <div>
       <div class="eyebrow">수업 신청</div>
       <h2>신청을 남기면,<br><em>전화로 안내합니다.</em></h2>
-      <p>지점과 반을 고르고 연락처를 남겨 주세요. 어느 반이 맞을지 모르겠다면 ‘상담 후 결정’을 고르시면 됩니다.</p>
+      <p>수업 상담이나 무료 진단 테스트를 고르고, 지점과 반, 연락처를 남겨 주세요. 어느 반이 맞을지 모르겠다면 ‘상담 후 결정’을 고르시면 됩니다.</p>
       <div class="steps">
         <div><i>1</i>지점 · 반 고르기</div>
         <div><i>2</i>학생 정보와 연락처 남기기</div>
@@ -404,6 +450,8 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
     <form id="form">
       <label>학생 이름<input name="이름" required placeholder="홍길동"></label>
       <label>학교 · 학년<input name="학교" required placeholder="양산남부고 1학년"></label>
+      <label>신청 내용<select name="종류" id="selK"><option>수업 상담</option><option>무료 진단 테스트</option></select></label>
+      <label>진단 과목<select name="과목" id="selS" disabled></select></label>
       <label>다닐 지점<select name="지점" id="selB"></select></label>
       <label>듣고 싶은 반<select name="반" id="selC"></select></label>
       <label>학생 연락처<input name="학생전화" type="tel" placeholder="010-0000-0000"></label>
@@ -417,7 +465,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
       </div>
       <label class="agree"><input type="checkbox" required>위 내용을 읽었으며 개인정보 수집 · 이용에 동의합니다.</label>
       <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-      <button class="btn pri" type="submit">수업 신청하기</button>
+      <button class="btn pri" type="submit">신청 보내기</button>
       <div class="done" id="done"></div>
     </form>
   </div>
@@ -442,7 +490,7 @@ footer .tel b{display:block;color:#fff;font-size:22px;font-weight:800}
   </div>
 </footer>
 
-<script src="site-data.js?v=20261208"></script>
+<script src="site-data.js?v=20261208b"></script>
 <script>
 const S = window.SITE, $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -540,6 +588,19 @@ document.addEventListener("click", e => {
 });
 drawClasses();
 
+// 무료 진단 테스트: 안내 칸 값 + 신청서의 신청 내용 · 진단 과목
+const 과목들 = S.진단과목 || ["영어", "수학"];
+$("#diagSub").textContent = 과목들.join(" · ");
+$("#diagPlace").textContent = S.지점.map(b => b.이름).join(" · ") + " (다니기 편한 곳)";
+$("#diagTel").href = telHref;
+$("#selS").innerHTML = [...과목들, 과목들.join(" · ")].map(s => `<option>${esc(s)}</option>`).join("");
+const syncK = () => { $("#selS").disabled = $("#selK").value !== "무료 진단 테스트"; };
+$("#selK").addEventListener("change", syncK); syncK();
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-diag]")) return;
+  $("#selK").value = "무료 진단 테스트"; syncK();
+});
+
 // 신청서: 지점 고르기 + 반 고르기(구분별로 묶음)
 $("#selB").innerHTML = S.지점.map(b => `<option>${esc(b.이름)}</option>`).join("") + `<option>상담 후 결정</option>`;
 $("#selC").innerHTML = `<option value="">상담 후 결정</option>` + S.구분.map(g => {
@@ -556,7 +617,7 @@ $("#form").addEventListener("submit", async e => {
     const sel = $("#selC"), c = S.반.find(x => x.id === sel.value);
     const body = new URLSearchParams({
       name: f.이름.value.trim(), school: f.학교.value.trim(),
-      teacher: $("#selB").value + " · " + (c ? c.구분 : "상담"), cls: sel.options[sel.selectedIndex].textContent,
+      teacher: $("#selB").value + " · " + (c ? c.구분 : "상담"), cls: ($("#selK").value === "무료 진단 테스트" ? "[무료 진단 테스트 · " + $("#selS").value + "] " : "") + sel.options[sel.selectedIndex].textContent,
       phone: f.학생전화.value.trim(), parent: f.부모전화.value.trim(),
       msg: f.말.value.trim(), website: f.website.value
     });
@@ -564,12 +625,12 @@ $("#form").addEventListener("submit", async e => {
     const j = await r.json();
     if (!j.ok) throw new Error(j.msg || "fail");
     d.textContent = "신청이 접수되었습니다. 확인한 뒤 남겨 주신 연락처로 안내해 드리겠습니다.";
-    f.reset();
+    f.reset(); syncK();
   } catch (err) {
     d.style.background = "#fff1f0"; d.style.color = "#c0362c";
     d.textContent = "신청을 보내지 못했습니다. 잠시 뒤 다시 시도하시거나 " + S.문의전화 + "로 연락해 주세요.";
   } finally {
-    btn.disabled = false; btn.textContent = "수업 신청하기";
+    btn.disabled = false; btn.textContent = "신청 보내기";
   }
 });
 </script>
