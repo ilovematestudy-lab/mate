@@ -380,7 +380,7 @@ function pubCopy(set){
 }
 function dropUnused(){
   P.sets = P.sets.filter(function(s){ return P.classes.some(function(c){ return c.sets.indexOf(s.id) >= 0; }); });
-  P.classes.forEach(function(c){ c.tests = c.tests.filter(function(t){ return c.sets.indexOf(t.setId) >= 0; }); });
+  P.classes.forEach(function(c){ c.tests = c.tests.filter(function(t){ return tSets(t).every(function(id){ return c.sets.indexOf(id) >= 0; }); }); });
 }
 /* 내 반에 배정된 세트를 이 기기의 세트 목록에 맞춘다(학습 기록은 그대로 둔다). */
 function syncClassSets(){
@@ -584,7 +584,9 @@ function buildWrong(){
   });
   return W;
 }
-function getSet(id){ return id === 'wrong' ? W : S.sets.find(function(s){ return s.id === id; }) || null; }
+/* 여러 세트를 합친 선생님 테스트: 카드는 원래 세트의 것을 그대로 쓴다 */
+var XS = {};
+function getSet(id){ return id === 'wrong' ? W : XS[id] || S.sets.find(function(s){ return s.id === id; }) || null; }
 function sayCur(){ var s = curSet(); if (s && sess && sess.listen && sess.queue[sess.pos] != null) speak(s.cards[sess.queue[sess.pos]].w); }
 function norm(s){ return String(s).trim().toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' '); }
 function spellOk(given, word){
@@ -632,10 +634,28 @@ function dirtyBanner(){
     '<div class="row"><button type="button" class="btn primary" data-act="pub"' + (T.busy ? ' disabled' : '') + '>' + (T.busy ? '올리는 중…' : '학생에게 올리기') + '</button>' +
     '<button type="button" class="btn" data-act="discard"' + (T.busy ? ' disabled' : '') + '>변경 취소</button></div></div>';
 }
+/* 테스트에 쓰는 세트들 (예전 테스트는 setId 하나) */
+function tSets(t){ return Array.isArray(t.sets) && t.sets.length ? t.sets : [t.setId]; }
+function tReady(t){ return tSets(t).every(function(id){ return !!pset(id); }); }
+var TT_NAMES = { mix:'객관식 + 철자 쓰기', mc:'객관식', sp:'철자 쓰기', sm:'뜻 쓰기', sx:'뜻 쓰기 + 철자 쓰기' };
 function testDesc(t){
-  var ps = pset(t.setId), all = ps ? ps.cards.length : 0, n = +t.n > 0 ? Math.min(+t.n, all || +t.n) : all;
+  var ids = tSets(t), all = 0, names = [];
+  ids.forEach(function(id){ var ps = pset(id); if (ps){ all += ps.cards.length; names.push(ps.title); } });
+  var n = +t.n > 0 ? Math.min(+t.n, all || +t.n) : all;
   var de = dueEnd(t), pass = +t.pass || 0;
-  return (ps ? esc(ps.title) + ' · ' : '') + n + '문항' + (+t.min ? ' · ' + +t.min + '분' : '') + (de ? ' · 마감 ' + fmtDate(de) : '') + (pass ? ' · 통과 ' + pass + '점' : '');
+  var nm = names.length > 2 ? names[0] + ' 외 ' + (names.length - 1) + '개' : names.join(' + ');
+  return (nm ? esc(nm) + ' · ' : '') + n + '문항' + (TT_NAMES[t.tt] ? ' · ' + TT_NAMES[t.tt] : '') + (+t.min ? ' · ' + +t.min + '분' : '') + (de ? ' · 마감 ' + fmtDate(de) : '') + (pass ? ' · 통과 ' + pass + '점' : '');
+}
+/* 학생 기기에서 테스트할 세트 id: 하나면 그 세트, 여럿이면 합친 세트를 만든다 */
+function testSetId(t){
+  var ids = tSets(t);
+  var parts = ids.map(function(id){ return S.sets.find(function(s){ return s.id === id; }); });
+  if (parts.some(function(s){ return !s; })) return '';
+  if (parts.length === 1) return parts[0].id;
+  var xid = 'x' + t.id, cards = [];
+  parts.forEach(function(s){ if (s.st !== 's') s.cards.forEach(function(c){ cards.push(c); }); });
+  XS[xid] = { id:xid, virt:true, title:t.title, cards:cards };
+  return xid;
 }
 function joinBox(){
   var cur = P.classes.find(function(c){ return c.id === V.jc; }) || P.classes[0], ro = rosterOf(cur);
@@ -652,7 +672,7 @@ function classHome(cl){
   var h = '<section class="box"><div class="who"><span>' + esc(cl.name) + ' · ' + esc(S.me.n) + '</span>' +
     (V.askLeave ? '' : '<button type="button" class="link" data-act="leave">반 바꾸기</button>') + '</div>';
   if (V.askLeave) h += '<p class="small">다른 반으로 바꿉니다. 이 반의 학습 기록은 이 기기에 남아 있어서, 돌아오면 이어서 할 수 있습니다.</p><div class="row"><button type="button" class="btn no" data-act="leave-yes">반 바꾸기</button><button type="button" class="btn" data-act="leave-no">그대로 두기</button></div>';
-  var tests = cl.tests.filter(function(t){ return pset(t.setId); });
+  var tests = cl.tests.filter(tReady);
   if (tests.length){
     h += '<h2>선생님이 낸 테스트</h2><ul class="kv">' + tests.map(function(t){
       var r = S.tr[t.id], de = dueEnd(t), late = !r && de && Date.now() > de;
@@ -746,12 +766,13 @@ function vSet(){
   }
   var opt = function(list, cur){ return list.map(function(o){ return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); };
   h += '<section class="box"><h2>테스트</h2><div class="fields">' +
-    '<div class="field"><label for="tn">문항 수</label><select id="tn" data-pref="tn">' + opt([['10','10문항'],['20','20문항'],['all','전체']], S.prefs.tn) + '</select></div>' +
+    '<div class="field"><label for="tn">문항 수</label><select id="tn" data-pref="tn">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['40','40문항'],['50','50문항'],['all','전체']], S.prefs.tn) + '</select></div>' +
     (sen ? '<div class="field"><span class="lbl">유형</span><span class="small muted">배열 + 빈칸</span></div>'
-         : '<div class="field"><label for="tt">유형</label><select id="tt" data-pref="tt">' + opt([['mix','객관식 + 주관식'],['mc','객관식'],['sp','주관식(철자)']], S.prefs.tt) + '</select></div>') + '</div>' +
+         : '<div class="field"><label for="tt">유형</label><select id="tt" data-pref="tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기'],['sp','철자 쓰기'],['sx','뜻 쓰기 + 철자 쓰기']], S.prefs.tt) + '</select></div>') + '</div>' +
     '<button type="button" class="btn primary" data-act="m-test"' + dis(can2) + '>테스트 시작</button>' +
     (set.last ? '<p class="small muted">최근 점수 ' + Math.round(set.last.score / set.last.total * 100) + '점 (' + set.last.score + '/' + set.last.total + ')</p>' : '') + '</section>';
   if (T.dl) h += '<section class="box"><h2>종이 시험지</h2><p class="small muted">문항 수, 문제 방향, 학습 범위는 위에서 고른 대로 나옵니다. 받은 파일을 열어 인쇄하세요. 정답지가 뒤에 붙어 있습니다.</p>' +
+    (sen ? '' : '<span class="lab">모양</span>' + seg('pl', S.prefs.pl || '2', [['2','2단 (줄마다 2문제)'],['4t','4칸 표 (문제·답·문제·답)'],['4','4단 (줄마다 4문제)']])) +
     '<button type="button" class="btn" data-act="sheet"' + dis(can) + '>시험지 파일 받기</button></section>';
   if (T.teacher && !set.cls && !set.virt){
     h += '<section class="box"><h2>반에 배정</h2>';
@@ -932,10 +953,11 @@ function vClass(){
     return '<li><span class="t"><b>' + esc(t.title) + '</b><span class="small muted">' + testDesc(t) + '</span></span>' +
       '<button type="button" class="link danger" data-act="rm-test" data-id="' + esc(t.id) + '">삭제</button></li>'; }).join('') + '</ul>';
   if (asg.length){
-    h += '<form data-form="mktest" novalidate class="opts"><div class="field"><label for="mt-set">세트</label><select id="mt-set">' + opt(asg.map(function(s){ return [s.id, s.title]; })) + '</select></div>' +
-      '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['0','전체']]) + '</select></div>' +
-      '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','없음'],['3','3분'],['5','5분'],['10','10분'],['15','15분']]) + '</select></div>' +
-      '<div class="field"><label for="mt-tt">유형 (단어 세트)</label><select id="mt-tt">' + opt([['mix','객관식 + 주관식'],['mc','객관식'],['sp','주관식(철자)']]) + '</select></div>' +
+    h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span><div class="checks">' +
+      asg.map(function(s, k){ return '<label><input type="checkbox" data-mtset="' + esc(s.id) + '"' + (k === 0 ? ' checked' : '') + '>' + esc(s.title) + (s.st === 's' ? ' (문장)' : '') + '</label>'; }).join('') + '</div>' +
+      '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['40','40문항'],['50','50문항'],['0','전체']]) + '</select></div>' +
+      '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','없음'],['3','3분'],['5','5분'],['10','10분'],['15','15분'],['20','20분'],['30','30분']]) + '</select></div>' +
+      '<div class="field"><label for="mt-tt">유형 (단어 세트)</label><select id="mt-tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기 (단어 보고 뜻을 직접)'],['sp','철자 쓰기 (뜻 보고 단어를 직접)'],['sx','뜻 쓰기 + 철자 쓰기']]) + '</select></div>' +
       '<div class="field"><label for="mt-dir">객관식 방향</label><select id="mt-dir">' + opt([['wm','단어 → 뜻'],['mw','뜻 → 단어']]) + '</select></div></div>' +
       '<div class="fields"><div class="field"><label for="mt-due">마감일 (비우면 없음)</label><input type="date" id="mt-due"></div>' +
       '<div class="field"><label for="mt-pass">통과 점수</label><select id="mt-pass">' + opt([['0','없음'],['60','60점'],['70','70점'],['80','80점'],['90','90점'],['100','100점']]) + '</select></div></div>' +
@@ -948,7 +970,7 @@ function vClass(){
   var res = S.res[cl.id] || {}, roster = rosterOf(cl), now = Date.now();
   var names = roster.concat(Object.keys(res).filter(function(n){ return roster.indexOf(n) < 0; }).sort());
   h += '<section class="box"><h2>학습 현황과 점수</h2>' +
-    (T.mcp && sheetId() ? '<button type="button" class="btn primary" data-act="sheetload"' + (T.loading ? ' disabled' : '') + '>' + (T.loading ? '불러오는 중…' : '시트에서 불러오기') + '</button>' : '') +
+    (T.mcp && sheetId() ? '<button type="button" class="btn primary" data-act="sheetload"' + (T.loading ? ' disabled' : '') + '>' + (T.loading ? '불러오는 중…' : '최신 성적 불러오기') + '</button>' : '') +
     '<form data-form="imp" novalidate class="opts"><div class="field"><label for="imp">학생이 보낸 현황 붙여넣기 (여러 명을 한꺼번에 넣어도 됩니다)</label>' +
     '<textarea id="imp" class="short" spellcheck="false"></textarea></div>' +
     (V.msg ? '<p class="small" role="status">' + esc(V.msg) + '</p>' : '') +
@@ -1042,7 +1064,14 @@ function makeReport(){
     o.r[t.id] = [r.s, r.t, r.at, r.k, w, String(t.title).slice(0, 60), r.st || 0];
     lines.push('· ' + t.title + ': ' + pct(r) + '점 (' + r.s + '/' + r.t + ')' + (stLabel(r.st) ? ' ' + stLabel(r.st) : '') + (w.length ? ' 틀린 것: ' + w.join(', ') : ''));
   });
-  return '[단어 암기장] ' + cl.name + ' ' + S.me.n + '\n' + lines.join('\n') + '\n#MT1:' + b64e(JSON.stringify(o));
+  /* 서버는 코드 6000자까지 받는다: 넘으면 오래된 테스트의 틀린 단어부터 줄인다 */
+  var code = b64e(JSON.stringify(o)), ids = Object.keys(o.r).sort(function(a, b){ return (+o.r[a][2] || 0) - (+o.r[b][2] || 0); }), k = 0;
+  while (code.length > 5800 && k < ids.length * 2){
+    var id = ids[k % ids.length];
+    if (k < ids.length) o.r[id][4] = o.r[id][4].slice(0, 3); else o.r[id][4] = [];
+    k++; code = b64e(JSON.stringify(o));
+  }
+  return '[단어 암기장] ' + cl.name + ' ' + S.me.n + '\n' + lines.join('\n') + '\n#MT1:' + code;
 }
 /* 구글 시트 자동 기록: 학생이 누르면 새 창에서 선생님의 기록 주소로 현황이 전달된다 */
 function hookUrl(){
@@ -1131,8 +1160,28 @@ function sheetHtml(set){
   var sen = set.st === 's', wm = S.prefs.dir === 'wm' && !sen;
   var idx = shuffle(scopeOrSet(set)), n = S.prefs.tn === 'all' ? idx.length : Math.min(+S.prefs.tn, idx.length);
   idx = idx.slice(0, n);
-  var q = idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="a"></span></li>'; }).join('');
-  var a = idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="k">' + esc(wm ? c.m : c.w) + '</span></li>'; }).join('');
+  var pl = sen ? '1' : S.prefs.pl === '4t' || S.prefs.pl === '4' ? S.prefs.pl : '2';
+  var q, a;
+  if (pl === '4t'){
+    /* 4칸 표: 번호·문제·답칸 | 번호·문제·답칸. 왼쪽 열을 먼저 위에서 아래로 채운다 */
+    var half = Math.ceil(idx.length / 2);
+    var tbl = function(key){
+      var rows = '';
+      for (var r = 0; r < half; r++){
+        rows += '<tr>' + [r, r + half].map(function(k){
+          if (k >= idx.length) return '<td class="no"></td><td class="tq"></td><td class="ta"></td>';
+          var c = set.cards[idx[k]];
+          return '<td class="no">' + (k + 1) + '</td><td class="tq">' + esc(wm ? c.w : c.m) + '</td><td class="ta">' + (key ? '<b>' + esc(wm ? c.m : c.w) + '</b>' : '') + '</td>';
+        }).join('') + '</tr>';
+      }
+      return '<table class="t4"><colgroup><col class="cn"><col class="cq"><col class="ca"><col class="cn"><col class="cq"><col class="ca"></colgroup>' +
+        '<tr><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th></tr>' + rows + '</table>';
+    };
+    q = tbl(false); a = tbl(true);
+  } else {
+    q = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="a"></span></li>'; }).join('') + '</ol>';
+    a = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="k">' + esc(wm ? c.m : c.w) + '</span></li>'; }).join('') + '</ol>';
+  }
   var brand = '<div class="brand"><span class="logo">M</span><span class="acad">메이트영수 학원<small>MATE ACADEMY</small></span></div>';
   var css = '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '@page{size:A4;margin:14mm 13mm 17mm;@bottom-center{content:"- " counter(page) " -";font-size:9pt;color:#555}}' +
@@ -1146,17 +1195,21 @@ function sheetHtml(set){
     'h1{font-size:16pt;margin:4mm 0 2mm;color:#1f3b63}' +
     '.info{display:flex;gap:8mm;justify-content:flex-end;font-size:10.5pt;margin-bottom:3mm}.info span{display:inline-block;border-bottom:1px solid #333;min-width:28mm;height:6mm;vertical-align:bottom}' +
     '.how{margin:0 0 3mm;font-size:10.5pt}' +
-    'ol{margin:0;padding-left:8mm;column-count:2;column-gap:10mm}ol.one{column-count:1}' +
+    'ol{margin:0;padding-left:8mm;column-count:2;column-gap:10mm}ol.c1{column-count:1}ol.c4{column-count:4;column-gap:5mm;padding-left:6mm;font-size:9.5pt}' +
     'li{break-inside:avoid;padding:1.6mm 0;border-bottom:1px dotted #bbb}' +
-    'li .q{display:block;font-weight:700}li .a{display:block;height:7mm;border-bottom:1px solid #333}ol.one li .a{height:10mm}' +
+    'li .q{display:block;font-weight:700}li .a{display:block;height:7mm;border-bottom:1px solid #333}ol.c1 li .a{height:10mm}ol.c4 li{padding:1mm 0}ol.c4 li .a{height:6mm}' +
     'li .k{display:block;color:#13877a;font-weight:700}' +
+    'table.t4{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}table.t4 col.cn{width:9mm}table.t4 col.cq{width:auto}table.t4 col.ca{width:27%}' +
+    'table.t4 th,table.t4 td{border:1px solid #555;padding:1.4mm 2mm;height:8.5mm;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}' +
+    'table.t4 th{background:#eef1f4;color:#1f3b63;font-size:9.5pt;height:auto}table.t4 td.no{text-align:center;color:#555;font-size:9pt;padding:1.4mm 0;white-space:nowrap}table.t4 td.tq{font-weight:700}table.t4 td.ta b{color:#13877a}' +
+    'table.t4 tr{break-inside:avoid}table.t4 td:nth-child(4),table.t4 th:nth-child(4){border-left:2.5px solid #1f3b63}' +
     '.key{break-before:page;page-break-before:always}@media screen{.key{margin-top:16mm}}';
   var how = wm ? '영어 단어의 뜻을 써 보세요.' : sen ? '해석에 맞게 영어 문장을 써 보세요.' : '뜻에 맞는 영어 단어를 써 보세요.';
   var ttl = esc(set.title);
   return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>메이트영수 학원 · ' + ttl + ' 시험지</title><style>' + css + '</style></head><body>' +
     brand + '<h1>' + ttl + '</h1><div class="info"><div>반 <span></span></div><div>이름 <span></span></div><div>점수 <span></span> / ' + n + '</div></div>' +
-    '<p class="how">' + how + '</p><ol class="' + (sen ? 'one' : '') + '">' + q + '</ol>' +
-    '<section class="key">' + brand + '<h1>' + ttl + ' 정답</h1><ol class="' + (sen ? 'one' : '') + '">' + a + '</ol></section></body></html>';
+    '<p class="how">' + how + '</p>' + q +
+    '<section class="key">' + brand + '<h1>' + ttl + ' 정답</h1>' + a + '</section></body></html>';
 }
 function saveSheet(){
   var set = curSet(); if (!set || !T.dl) return;
@@ -1498,6 +1551,25 @@ function sentNext(){
 }
 
 /* ---------- 테스트 ---------- */
+/* 뜻 쓰기 채점: 뜻 중 하나와 같으면 정답. 띄어쓰기·괄호·기호, "~하다/~한/~의" 같은 끝말 차이는 봐준다 */
+function meanKey(s){
+  return String(s).toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]|<[^>]*>/g, '').replace(/[~\s.,!?'"“”‘’·…\-]/g, '')
+    .replace(/(하다|되다|시키다|해지다|하는|되는|하게|스럽다|스러운|적인|적으로|하기|함|한|된|의|다|히|게|을|를)$/, '');
+}
+function meanOk(given, meaning){
+  var gs = String(given).split(/[,;\/·]|그리고/).map(meanKey).filter(function(x){ return x.length > 0; });
+  if (!gs.length) return false;
+  var ps = String(meaning).split(/[,;\/·]/).concat([meaning]).map(meanKey).filter(function(x){ return x.length > 0; });
+  return gs.some(function(g){
+    return ps.some(function(p){
+      if (g === p) return true;
+      /* 한쪽이 다른 쪽을 품고, 길이가 많이 차이 나지 않으면 (예: "습득" ↔ "습득하다") */
+      var a = g.length < p.length ? g : p, b = g.length < p.length ? p : g;
+      /* 앞부분이 같을 때만 (불가능 ↔ 가능, 비효율 ↔ 효율 같은 반대말은 틀림) */
+      return a.length >= 2 && b.indexOf(a) === 0 && a.length / b.length >= 0.6;
+    });
+  });
+}
 function clockText(ms){ var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function startTest(setId, cfg, only){
   var set = getSet(setId);
@@ -1508,11 +1580,11 @@ function startTest(setId, cfg, only){
   if (only && !only.length) only = null;
   var pool = shuffle(only || (cfg ? set.cards.map(function(_, k){ return k; }) : scopeOrSet(set)));
   var n = +o.n > 0 && !only ? Math.min(+o.n, pool.length) : pool.length, sen = set.st === 's';
-  var tt = o.tt === 'mc' || o.tt === 'sp' ? o.tt : 'mix', dir = o.dir === 'mw' || o.dir === 'ew' ? o.dir : 'wm';
+  var tt = /^(mc|sp|sm|sx)$/.test(o.tt) ? o.tt : 'mix', dir = o.dir === 'mw' || o.dir === 'ew' ? o.dir : 'wm';
   var items = pool.slice(0, n).map(function(ci, k){
     if (sen) return k % 2 ? { ci:ci, type:'cz', z:czPick(set.cards[ci].w) } : { ci:ci, type:'sc', st:scState(set.cards[ci].w) };
-    var type = tt === 'mix' ? (k % 2 ? 'sp' : 'mc') : tt;
-    return type === 'mc' ? { ci:ci, type:'mc', ch:choicesFor(set, ci, dir) } : { ci:ci, type:'sp' };
+    var type = tt === 'mix' ? (k % 2 ? 'sp' : 'mc') : tt === 'sx' ? (k % 2 ? 'sp' : 'sm') : tt;
+    return type === 'mc' ? { ci:ci, type:'mc', ch:choicesFor(set, ci, dir) } : { ci:ci, type:type };
   });
   sess = { mode:'test', setId:setId, items:shuffle(items), pos:0, tid:cfg ? cfg.id : null, tname:cfg ? cfg.title : '', cfg:cfg || null, retry:!!only, dir:dir, end:+o.min > 0 && !only ? Date.now() + +o.min * 60000 : 0 };
   go({ name:'study' });
@@ -1538,8 +1610,10 @@ function vTest(set){
   } else {
     h += (it.type === 'cz'
         ? '<p class="qlab">빈칸에 들어갈 단어를 쓰세요</p><div class="qcard">' + czHtml(it.z, false) + '<span class="sub">' + esc(c.m) + '</span></div>'
+        : it.type === 'sm'
+        ? '<p class="qlab">단어의 뜻을 우리말로 쓰세요</p><div class="qcard"><span class="hw">' + esc(c.w) + '</span></div>'
         : '<p class="qlab">뜻에 맞는 단어를 쓰세요</p><div class="qcard"><span class="mean">' + esc(c.m) + '</span></div>') +
-      '<form data-form="tsp" class="spell" novalidate><input type="text" id="spell-in" aria-label="단어 입력" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+      '<form data-form="tsp" class="spell" novalidate><input type="text" id="spell-in" aria-label="' + (it.type === 'sm' ? '뜻 입력' : '단어 입력') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
       '<button type="submit" class="btn primary">제출</button></form>';
   }
   return h + '<p class="small muted">정답은 테스트가 끝난 뒤에 확인합니다.</p>';
@@ -1549,6 +1623,7 @@ function testAnswer(given){
   if (it.type === 'mc'){ if (!(given >= 0) || given >= it.ch.list.length) return; it.given = it.ch.list[given]; it.ok = given === it.ch.ans; }
   else if (it.type === 'sc'){ if (it.st.picks.length < it.st.tk.length) return; it.given = it.st.picks.map(function(i){ return it.st.tk[i]; }).join(' '); it.ok = scOk(it.st); }
   else if (it.type === 'cz'){ it.given = String(given || ''); it.ok = !!normS(it.given) && normS(it.given) === normS(it.z.ans); }
+  else if (it.type === 'sm'){ it.given = String(given || ''); it.ok = meanOk(it.given, c.m); }
   else { it.given = String(given || ''); it.ok = spellOk(it.given, c.w); }
   it.done = true;
   sess.pos++;
@@ -1681,9 +1756,9 @@ function act(name, el){
     case 'leave-yes': i = S.me ? S.me.n : ''; S.me = null; syncClassSets(); go({ name:'home', jn:i }); break;
     case 'report': copyText(makeReport(), '복사했습니다. 선생님께 붙여 넣어 보내세요'); break;
     case 'ctest': cl = myClass(); st = cl && cl.tests.find(function(t){ return t.id === el.dataset.id; });
-      if (st && S.sets.some(function(s){ return s.id === st.setId; })) startTest(st.setId, st); break;
+      set = st && testSetId(st); if (set) startTest(set, st); break;
     case 'ctest-re': cl = myClass(); st = cl && cl.tests.find(function(t){ return t.id === el.dataset.id; }); i = st && S.tr[st.id];
-      if (st && i && S.sets.some(function(s){ return s.id === st.setId; })) startTest(st.setId, st, (i.wi || []).slice()); break;
+      set = st && i && testSetId(st); if (set) startTest(set, st, (i.wi || []).slice()); break;
     case 'rank-pub': cl = curClass(); if (cl && V.rank){ cl.rank = V.rank; markDirty(); render(); } break;
     case 'rank-off': cl = curClass(); if (cl){ delete cl.rank; markDirty(); render(); } break;
 
@@ -1719,10 +1794,17 @@ function formSubmit(kind){
     cl = curClass(); set = S.sets.find(function(s){ return s.id === $('#as-set').value; });
     if (cl && set && cl.sets.indexOf(set.id) < 0){ cl.sets.push(set.id); pubCopy(set); markDirty(); render(); }
   } else if (kind === 'mktest'){
-    cl = curClass(); set = pset($('#mt-set').value);
-    if (!cl || !set) return;
-    cl.tests.push({ id:'t' + newId().slice(1), setId:set.id, title:$('#mt-title').value.trim() || set.title, n:+$('#mt-n').value || 0,
-      tt:$('#mt-tt').value, dir:$('#mt-dir').value, min:+$('#mt-min').value || 0, due:$('#mt-due').value || '', pass:+$('#mt-pass').value || 0 });
+    cl = curClass(); if (!cl) return;
+    v = Array.prototype.slice.call(document.querySelectorAll('[data-mtset]')).filter(function(x){ return x.checked; }).map(function(x){ return pset(x.dataset.mtset); }).filter(Boolean);
+    if (!v.length){ toast('세트를 하나 이상 골라 주세요'); return; }
+    /* 문장 세트는 합치지 않는다 */
+    if (v.length > 1) v = v.filter(function(s){ return s.st !== 's'; });
+    if (!v.length){ toast('문장 세트는 하나씩만 낼 수 있어요'); return; }
+    set = v[0];
+    var tt0 = { id:'t' + newId().slice(1), setId:set.id, title:$('#mt-title').value.trim() || (v.length > 1 ? v.map(function(s){ return s.title; }).join(' + ').slice(0, 60) : set.title), n:+$('#mt-n').value || 0,
+      tt:$('#mt-tt').value, dir:$('#mt-dir').value, min:+$('#mt-min').value || 0, due:$('#mt-due').value || '', pass:+$('#mt-pass').value || 0 };
+    if (v.length > 1) tt0.sets = v.map(function(s){ return s.id; });
+    cl.tests.push(tt0);
     markDirty(); render();
   } else if (kind === 'roster'){
     cl = curClass(); if (!cl) return;
@@ -1951,8 +2033,16 @@ function loadMeQuiet(){
 /* 성적: 서버가 내 반 제출만 돌려준다 */
 loadSheet = function(){
   if (!T.tok || T.loading) return;
-  T.loading = true; V.msg = ''; render();
-  var done = function(msg){ T.loading = false; V.msg = msg; if (V.name === 'class') render(); };
+  T.loading = true; V.msg = ''; V.touched = false; render();
+  var vw = V;
+  var done = function(msg){
+    T.loading = false;
+    if (V !== vw || V.name !== 'class') return;
+    V.msg = msg;
+    /* 불러오는 사이 선생님이 칸을 건드렸으면 화면을 다시 그리지 않는다(적던 것이 지워지지 않게) */
+    if (!V.touched) render();
+    else { var b = document.querySelector('[data-act=sheetload]'); if (b){ b.disabled = false; b.textContent = '최신 성적 불러오기 (새로 반영됨 — 누르면 표가 바뀌어요)'; } }
+  };
   apiPost({ a:'res', token:T.tok }).then(function(r){
     if (!r || !r.ok){ done(r && r.code === 'auth' ? '로그인이 풀렸어요. 다시 로그인해 주세요.' : '성적을 불러오지 못했습니다.'); return; }
     var codes = Array.isArray(r.codes) ? r.codes : [];
@@ -1960,6 +2050,47 @@ loadSheet = function(){
     done(codes.length ? '제출 ' + codes.length + '건을 읽어 ' + x.ok + '건을 반영했습니다. 학생마다 가장 최근 것만 남깁니다.' : '아직 제출된 것이 없습니다.');
   }, function(){ done('서버에 연결하지 못했습니다.'); });
 };
+
+/* 학생 제출: 새 창 없이 페이지 안에서 바로 보내고, 선생님 테스트가 끝나면 저절로 보낸다 */
+T.sub = null;
+function subCode(){
+  var rep = makeReport(); if (!rep) return '';
+  return rep.slice(rep.lastIndexOf('#MT1:') + 5);
+}
+function doSubmit(auto){
+  var code = subCode();
+  if (!code || (T.sub && T.sub.state === 'busy')) return;
+  T.sub = { state:'busy', auto:!!auto };
+  if (V.name === 'home' || V.name === 'done') render();
+  var end = function(ok){
+    T.sub = { state:ok ? 'ok' : 'err', at:Date.now(), auto:!!auto };
+    if (!ok && auto) T.sub.state = 'err';
+    if (V.name === 'home' || V.name === 'done') render();
+  };
+  apiPost({ a:'submit', code:code }).then(function(r){ end(!!(r && r.ok)); }, function(){ end(false); });
+}
+submitLink = function(label, cls){
+  if (!S.me || !myClass()) return '';
+  var s = T.sub, busy = s && s.state === 'busy';
+  var t = s && s.at ? new Date(s.at) : null, hm = t ? t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') : '';
+  var msg = busy ? '보내는 중이에요…'
+    : s && s.state === 'ok' ? (s.auto ? '테스트 결과를 선생님께 자동으로 보냈어요 (' + hm + ').' : '제출됐어요 (' + hm + '). 선생님 화면에 기록됩니다.')
+    : s && s.state === 'err' ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 아래 "복사해서 보내기"를 써 주세요.'
+    : '누르면 지금까지의 진도와 점수가 선생님께 바로 기록됩니다. 선생님 테스트를 끝내면 저절로 보내져요.';
+  return '<button type="button" class="btn ' + cls + '" data-act="wsub"' + (busy ? ' disabled' : '') + '>' + (busy ? '보내는 중…' : label) + '</button>' +
+    '<p class="small' + (s && s.state === 'err' ? ' err' : ' muted') + '" role="status">' + esc(msg) + '</p>';
+};
+testFinish = (function(orig){
+  return function(timeUp){
+    var tid = sess && sess.tid;
+    orig(timeUp);
+    if (tid && S.me && myClass()) doSubmit(true);
+  };
+})(testFinish);
+
+['input', 'change'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ var n = e.target && e.target.tagName; if (V.name === 'class' && (n === 'INPUT' || n === 'SELECT' || n === 'TEXTAREA')) V.touched = true; }, true);
+});
 
 /* 종이 시험지: 브라우저 다운로드 */
 T.dl = { save:function(r){
@@ -1993,7 +2124,7 @@ vTeach = function(){
         '<span class="small muted">세트 ' + c.sets.length + ' · 테스트 ' + c.tests.length + ' · 현황 보낸 학생 ' + sent + '명</span></button><span class="muted" aria-hidden="true">›</span></li>';
     }).join('') + '</ul>';
   } else h += '<div class="empty">아직 반이 없습니다.<br>반을 만들고 세트를 배정한 뒤 "학생에게 올리기"를 누르면 학생 화면에 나타납니다.</div>';
-  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소를 열어 반과 이름을 고르고 들어옵니다. 학생이 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반 화면의 "시트에서 불러오기"로 내 반 성적만 모아 볼 수 있습니다.</p>';
+  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소를 열어 반과 이름을 고르고 들어옵니다. 학생이 선생님 테스트를 끝내거나 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반을 열 때마다 내 반 성적만 저절로 불러옵니다.</p>';
   return h;
 };
 
@@ -2044,6 +2175,8 @@ act = (function(orig){
       var tok = T.tok; apiPost({ a:'logout', token:tok }).catch(function(){});
       logoutLocal(''); go({ name:'home' }); return;
     }
+    if (name === 'wsub'){ doSubmit(false); return; }
+    if (name === 'class' && T.teacher){ orig(name, el); if (T.tok) loadSheet(); return; }
     if (name === 'discard' && T.teacher){ try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} T.dirty = false; T.err = ''; readPage(); render(); loadMeThenRender(); return; }
     orig(name, el);
   };
