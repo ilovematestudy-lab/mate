@@ -1163,19 +1163,19 @@ function sheetHtml(set){
   var pl = sen ? '1' : S.prefs.pl === '4t' || S.prefs.pl === '4' ? S.prefs.pl : '2';
   var q, a;
   if (pl === '4t'){
-    /* 4칸 표: 번호·문제·답칸 | 번호·문제·답칸. 왼쪽 열을 먼저 위에서 아래로 채운다 */
+    /* 4칸 표: 번호·문제·답칸 | 번호·문제·답칸. 줄마다 왼쪽→오른쪽(1·2 / 3·4 …)으로 채워 쪽이 넘어가도 번호가 이어진다 */
     var half = Math.ceil(idx.length / 2);
     var tbl = function(key){
       var rows = '';
       for (var r = 0; r < half; r++){
-        rows += '<tr>' + [r, r + half].map(function(k){
+        rows += '<tr>' + [2 * r, 2 * r + 1].map(function(k){
           if (k >= idx.length) return '<td class="no"></td><td class="tq"></td><td class="ta"></td>';
           var c = set.cards[idx[k]];
           return '<td class="no">' + (k + 1) + '</td><td class="tq">' + esc(wm ? c.w : c.m) + '</td><td class="ta">' + (key ? '<b>' + esc(wm ? c.m : c.w) + '</b>' : '') + '</td>';
         }).join('') + '</tr>';
       }
       return '<table class="t4"><colgroup><col class="cn"><col class="cq"><col class="ca"><col class="cn"><col class="cq"><col class="ca"></colgroup>' +
-        '<tr><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th></tr>' + rows + '</table>';
+        '<thead><tr><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th><th></th><th>' + (wm ? '단어' : '뜻') + '</th><th>' + (wm ? '뜻' : '단어') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
     };
     q = tbl(false); a = tbl(true);
   } else {
@@ -1199,7 +1199,7 @@ function sheetHtml(set){
     'li{break-inside:avoid;padding:1.6mm 0;border-bottom:1px dotted #bbb}' +
     'li .q{display:block;font-weight:700}li .a{display:block;height:7mm;border-bottom:1px solid #333}ol.c1 li .a{height:10mm}ol.c4 li{padding:1mm 0}ol.c4 li .a{height:6mm}' +
     'li .k{display:block;color:#13877a;font-weight:700}' +
-    'table.t4{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}table.t4 col.cn{width:9mm}table.t4 col.cq{width:auto}table.t4 col.ca{width:27%}' +
+    'table.t4{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}table.t4 col.cn{width:9mm}table.t4 col.cq{width:auto}table.t4 col.ca{width:22%}' +
     'table.t4 th,table.t4 td{border:1px solid #555;padding:1.4mm 2mm;height:8.5mm;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}' +
     'table.t4 th{background:#eef1f4;color:#1f3b63;font-size:9.5pt;height:auto}table.t4 td.no{text-align:center;color:#555;font-size:9pt;padding:1.4mm 0;white-space:nowrap}table.t4 td.tq{font-weight:700}table.t4 td.ta b{color:#13877a}' +
     'table.t4 tr{break-inside:avoid}table.t4 td:nth-child(4),table.t4 th:nth-child(4){border-left:2.5px solid #1f3b63}' +
