@@ -3,7 +3,7 @@
 <title>단어 암기장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Gowun+Dodum&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style id="app-css">
 /* 레이아웃: 휴대폰 한 손 조작 기준의 한 줄 컬럼(최대 560px). 시험지·OMR 답안지에서 가져온
    타원 마킹과 형광펜 한 줄이 유일한 장식이고, 나머지는 조용하게 둔다. */
@@ -157,7 +157,7 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .choice.wrong .num{color:var(--no)}
 .choice:disabled{cursor:default}
 .spell{display:flex;gap:10px}
-.spell input{flex:1;min-width:0;font-family:var(--display);font-size:21px}
+.spell input{flex:1;min-width:0;font-family:"Gowun Dodum",var(--body);font-size:21px}
 .spell input.right{border-color:var(--ok);background:var(--ok-soft)}
 .spell input.wrong{border-color:var(--no);background:var(--no-soft);text-decoration:line-through}
 .fb{min-height:28px;font-size:15px}
@@ -205,7 +205,7 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .cz{font-family:var(--display);font-size:clamp(19px,5.4vw,24px);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .cz u{text-decoration:none;border-bottom:2px solid var(--pen);color:var(--pen);padding:0 .2em;white-space:nowrap}
 .spell.long{flex-direction:column}
-.spell.long textarea{min-height:96px;font-family:var(--display);font-size:19px}
+.spell.long textarea{min-height:96px;font-family:"Gowun Dodum",var(--body);font-size:19px}
 .spell.long textarea.right{border-color:var(--ok);background:var(--ok-soft)}
 .spell.long textarea.wrong{border-color:var(--no);background:var(--no-soft)}
 .fb .ans{overflow-wrap:anywhere}
@@ -278,7 +278,7 @@ var P = { rev:0, classes:[], sets:[] }, PB = 0;
 var T = { teacher:false, art:null, dl:null, dirty:false, busy:false, err:'' };
 var autoTO = null;
 var EXTRA = ['e', 'en', 'sy'];   /* 예문, 영영 풀이, 동의어 */
-var HEAD_TAGS = '<title>단어 암기장</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">\n';
+var HEAD_TAGS = '<title>단어 암기장</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Gowun+Dodum&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">\n';
 var V = { name:'home' };
 var sess = null, timer = null, pendingTO = null, toastTO = null, swipeAt = 0;
 var cloud = { db:null, uid:null, state:'checking' };
@@ -1063,7 +1063,7 @@ function vClass(){
   if (asg.length){
     h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span>' +
       setTree(asg, 'mtset', function(s){ return s === asg[0]; }, 'mt') +
-      '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['40','40문항'],['50','50문항'],['0','전체']]) + '</select></div>' +
+      '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['20','20문항'],['50','50문항'],['100','100문항'],['0','전체']]) + '</select></div>' +
       '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','없음'],['3','3분'],['5','5분'],['10','10분'],['15','15분'],['20','20분'],['30','30분']]) + '</select></div>' +
       '<div class="field"><label for="mt-tt">유형 (단어 세트)</label><select id="mt-tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기 (단어 보고 뜻을 직접)'],['sp','철자 쓰기 (뜻 보고 단어를 직접)'],['sx','뜻 쓰기 + 철자 쓰기']]) + '</select></div>' +
       '<div class="field"><label for="mt-dir">객관식 방향</label><select id="mt-dir">' + opt([['wm','단어 → 뜻'],['mw','뜻 → 단어']]) + '</select></div></div>' +
