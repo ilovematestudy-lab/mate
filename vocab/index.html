@@ -227,12 +227,20 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .tree details{border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .tree summary{cursor:pointer;padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
 .tree summary::-webkit-details-marker{display:none}
-.tree summary::before{content:"▸";color:var(--muted,#888);transition:transform .15s}
-.tree details[open] summary::before{transform:rotate(90deg)}
 .tree details .checks{padding:0 14px 8px 34px}
 .tree details .kv{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
 .tree .tall{font-weight:600;border-bottom:1px dashed var(--line)}
 .tree .solo{padding:0 4px}
+.slist{display:flex;flex-direction:column;gap:10px}
+.sgrp{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.sgrp > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:14px;padding:16px}
+.sgrp > summary::-webkit-details-marker{display:none}
+.sgrp > summary::before,.tree summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--pen);border-bottom:2px solid var(--pen);transform:rotate(-45deg);transition:transform .15s}
+.sgrp[open] > summary::before,.tree details[open] summary::before{transform:rotate(45deg)}
+.sg-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sg-t > b{font-size:17px;overflow-wrap:anywhere}
+.sg-t .due{color:var(--pen)}
+.sgrp > .sets{padding:0 12px 12px}
 a.btn{text-decoration:none;color:var(--ink)}
 a.btn.primary{color:var(--on-pen)}
 .row > .btn.nf{flex:none}
@@ -627,13 +635,36 @@ function tags(s){
 }
 function pct(r){ return r && +r.t ? Math.round(+r.s / +r.t * 100) : 0; }
 function fmtDate(t){ var d = new Date(+t || 0); return (d.getMonth() + 1) + '/' + d.getDate(); }
-function setRow(s){
+function setRow(s, lab){
   var n = s.cards.length, m = mastered(s), u = unitOf(s);
   var last = s.last ? ' · 최근 테스트 ' + Math.round(s.last.score / s.last.total * 100) + '점' : '';
   var due = s.virt ? 0 : s.cards.filter(isDue).length;
   return '<li><button type="button" class="setrow" data-act="open" data-id="' + esc(s.id) + '">' +
-    '<span class="set-title">' + esc(s.title) + tags(s) + '</span>' +
+    '<span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span>' +
     '<span class="set-meta"><span>' + n + u + (s.virt ? ' · 틀리고 아직 못 외운 단어' : ' · 외운 ' + u + ' ' + m + last) + (due ? ' · <b>복습 ' + due + '</b>' : '') + '</span>' + (s.virt ? '' : ovals10(s)) + '</span></button></li>';
+}
+/* 첫 화면 세트 목록: 이름 앞부분이 같은 세트는 접히는 묶음으로 (grpSets는 반 화면 쪽에 있음) */
+function setList(list, pre){
+  var g = grpSets(list), one = g.gs.length === 1 && !g.solo.length;
+  var grp = function(x){
+    var tk = pre + ':' + x.key, due = 0, n = 0, m = 0;
+    x.sets.forEach(function(s){ due += s.cards.filter(isDue).length; n += s.cards.length; m += mastered(s); });
+    var op = tOpen[tk] !== undefined ? tOpen[tk] : one;
+    return '<details class="sgrp" data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><span class="sg-t"><b>' + esc(x.key) + '</b>' +
+      '<span class="small muted">' + x.sets.length + '세트 · ' + n + '개 중 ' + m + '개 외움' + (due ? ' · <b class="due">복습 ' + due + '</b>' : '') + '</span></span></summary>' +
+      '<ul class="sets">' + x.sets.map(function(s){ return setRow(s, grpRest(s, x.key)); }).join('') + '</ul></details>';
+  };
+  /* 원래 순서를 지킨다: 묶음은 첫 세트 자리에, 낱개는 이어지는 것끼리 한 목록으로 */
+  var h = '', run = [], done = [];
+  var flush = function(){ if (run.length) h += '<ul class="sets">' + run.map(function(s){ return setRow(s); }).join('') + '</ul>'; run = []; };
+  list.forEach(function(s){
+    if (g.solo.indexOf(s) >= 0){ run.push(s); return; }
+    var x = g.gs.find(function(x){ return x.sets.indexOf(s) >= 0; });
+    if (done.indexOf(x) >= 0) return;
+    flush(); done.push(x); h += grp(x);
+  });
+  flush();
+  return '<div class="slist">' + h + '</div>';
 }
 function dueEnd(t){ var d = /^\d{4}-\d{2}-\d{2}$/.test(String(t.due || '')) ? new Date(t.due + 'T23:59:59').getTime() : 0; return d || 0; }
 function stLabel(st){ return st === 1 ? '통과' : st === 3 ? '재시험 통과' : st === 2 ? '통과 못 함' : ''; }
@@ -704,7 +735,7 @@ function classHome(cl){
     (V.copyText ? '<textarea class="copybox" id="copybox" readonly aria-label="복사할 내용">' + esc(V.copyText) + '</textarea>' : '') +
     '<p class="small muted">누르면 현황이 복사됩니다. 카카오톡 같은 메신저에 붙여 넣어 선생님께 보내세요.</p></section>';
   var cs = S.sets.filter(function(s){ return s.cls && !s.off; });
-  h += '<h2>우리 반 세트</h2>' + (cs.length ? '<ul class="sets">' + cs.map(setRow).join('') + '</ul>' : '<div class="empty">아직 배정된 세트가 없습니다.</div>');
+  h += '<h2>우리 반 세트</h2>' + (cs.length ? setList(cs, 'hc') : '<div class="empty">아직 배정된 세트가 없습니다.</div>');
   return h;
 }
 function vHome(){
@@ -724,7 +755,7 @@ function vHome(){
   if (!T.teacher) h += '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
   buildWrong();
   if (!mine.length && !W.cards.length) h += '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
-  else h += '<ul class="sets">' + (W.cards.length ? setRow(W) : '') + mine.map(setRow).join('') + '</ul>';
+  else h += setList((W.cards.length ? [W] : []).concat(mine), 'hm');
   return h;
 }
 
