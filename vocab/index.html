@@ -223,6 +223,16 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .checks{display:flex;flex-direction:column;gap:4px}
 .checks label{display:flex;align-items:center;gap:10px;min-height:40px}
 .checks input{width:20px;height:20px;accent-color:var(--pen)}
+.tree{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;margin:4px 0 8px}
+.tree details{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.tree summary{cursor:pointer;padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.tree summary::-webkit-details-marker{display:none}
+.tree summary::before{content:"▸";color:var(--muted,#888);transition:transform .15s}
+.tree details[open] summary::before{transform:rotate(90deg)}
+.tree details .checks{padding:0 14px 8px 34px}
+.tree details .kv{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.tree .tall{font-weight:600;border-bottom:1px dashed var(--line)}
+.tree .solo{padding:0 4px}
 a.btn{text-decoration:none;color:var(--ink)}
 a.btn.primary{color:var(--on-pen)}
 .row > .btn.nf{flex:none}
@@ -932,6 +942,55 @@ function vTeach(){
   return h;
 }
 function num(x){ return +x || 0; }
+/* 세트 이름 앞부분으로 묶음 만들기: "판매영 백심 CH 01" → "판매영 백심", "고1 학평 1권 DAY1" → "고1 학평 1권", "고2 2025년 3월 학평 ① 18~21번" → "고2 2025년 3월 학평" */
+function grpKey(t){
+  var m = /^(.*?\S)\s*(?:(?:CH|Ch|ch|Chapter|CHAPTER|DAY|Day|day|Unit|UNIT|unit|Lesson|LESSON|Part|PART|Week|WEEK|Step|STEP)\s*\.?\s*\d|[①-⑳])/.exec(t) || /^(.*?\S)\s+\d+\s*(?:과|강|회|일차|주차)?$/.exec(t);
+  return m ? m[1] : '';
+}
+function grpSets(list){
+  var gs = [], by = {}, solo = [];
+  list.forEach(function(s){ var k = grpKey(s.title); if (!k) { solo.push(s); return; }
+    if (!by['k:' + k]){ by['k:' + k] = { key:k, sets:[] }; gs.push(by['k:' + k]); } by['k:' + k].sets.push(s); });
+  gs = gs.filter(function(g){ if (g.sets.length > 1) return true; solo.push(g.sets[0]); return false; });
+  return { gs:gs, solo:solo };
+}
+function grpRest(s, k){ var r = s.title.slice(k.length).replace(/^\s+/, ''); return r || s.title; }
+var tOpen = {};
+/* 체크 칸 트리: attr = data-속성 이름, on(s) = 처음 체크 여부 */
+function setTree(list, attr, on, pre){
+  var g = grpSets(list), one = g.gs.length === 1 && !g.solo.length;
+  var item = function(s, lab){ return '<label title="' + esc(s.title) + '"><input type="checkbox" data-' + attr + '="' + esc(s.id) + '"' + (on(s) ? ' checked' : '') + '>' + esc(lab) + (s.st === 's' ? ' (문장)' : '') + ' <span class="small muted">' + s.cards.length + '</span></label>'; };
+  return '<div class="tree">' + g.gs.map(function(x){
+    var tk = pre + ':' + x.key, c = x.sets.filter(on).length;
+    var op = tOpen[tk] !== undefined ? tOpen[tk] : (one || c > 0);
+    return '<details data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><b>' + esc(x.key) + '</b> <span class="small muted" data-tcnt>' + x.sets.length + '개' + (c ? ' · ' + c + '개 고름' : '') + '</span></summary>' +
+      '<div class="checks"><label class="tall"><input type="checkbox" data-tall' + (c === x.sets.length ? ' checked' : '') + '>이 묶음 모두</label>' +
+      x.sets.map(function(s){ return item(s, grpRest(s, x.key)); }).join('') + '</div></details>';
+  }).join('') + (g.solo.length ? '<div class="checks solo">' + g.solo.map(function(s){ return item(s, s.title); }).join('') + '</div>' : '') + '</div>';
+}
+function treeSync(d){
+  if (!d) return;
+  var bs = Array.prototype.slice.call(d.querySelectorAll('.checks input:not([data-tall])')), c = bs.filter(function(x){ return x.checked; }).length;
+  var all = d.querySelector('[data-tall]'); if (all){ all.checked = c === bs.length; all.indeterminate = c > 0 && c < bs.length; }
+  var sp = d.querySelector('[data-tcnt]'); if (sp) sp.textContent = bs.length + '개' + (c ? ' · ' + c + '개 고름' : '');
+}
+document.addEventListener('change', function(e){
+  var t = e.target, d = t.closest && t.closest('.tree details');
+  if (!d) return;
+  if (t.hasAttribute('data-tall')) Array.prototype.slice.call(d.querySelectorAll('.checks input:not([data-tall])')).forEach(function(x){ x.checked = t.checked; });
+  treeSync(d);
+});
+document.addEventListener('toggle', function(e){ var d = e.target; if (d.dataset && d.dataset.tk) tOpen[d.dataset.tk] = d.open; }, true);
+function asgList(asg){
+  var row = function(ps, lab){ return '<li><span class="t"><b>' + esc(lab) + '</b><span class="small muted">' + ps.cards.length + (ps.st === 's' ? '문장' : '단어') + '</span></span>' +
+    '<button type="button" class="link danger" data-act="rm-asg" data-id="' + esc(ps.id) + '">빼기</button></li>'; };
+  var g = grpSets(asg);
+  return '<div class="tree">' + g.gs.map(function(x){
+    var tk = 'al:' + x.key, op = tOpen[tk] !== undefined ? tOpen[tk] : asg.length <= 8;
+    return '<details data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><b>' + esc(x.key) + '</b> <span class="small muted">' + x.sets.length + '개</span></summary><ul class="kv">' +
+      x.sets.map(function(s){ return row(s, grpRest(s, x.key)); }).join('') + '</ul></details>';
+  }).join('') + (g.solo.length ? '<ul class="kv">' + g.solo.map(function(s){ return row(s, s.title); }).join('') + '</ul>' : '') + '</div>';
+}
 function vClass(){
   var cl = P.classes.find(function(c){ return c.id === V.id; });
   if (!cl){ V = { name:'teach' }; return vTeach(); }
@@ -941,11 +1000,10 @@ function vClass(){
   var h = '<div class="backline"><button type="button" class="link" data-act="teach">← 반 목록</button></div><h1>' + esc(cl.name) + '</h1>' + dirtyBanner();
 
   h += '<section class="box"><h2>배정한 세트</h2>';
-  if (asg.length) h += '<ul class="kv">' + asg.map(function(ps){
-    return '<li><span class="t"><b>' + esc(ps.title) + '</b><span class="small muted">' + ps.cards.length + (ps.st === 's' ? '문장' : '단어') + '</span></span>' +
-      '<button type="button" class="link danger" data-act="rm-asg" data-id="' + esc(ps.id) + '">빼기</button></li>'; }).join('') + '</ul>';
+  if (asg.length) h += asgList(asg);
   else h += '<p class="small muted">아직 배정한 세트가 없습니다.</p>';
-  if (own.length) h += '<form data-form="asg" class="row" novalidate><select id="as-set" aria-label="배정할 세트">' + opt(own.map(function(s){ return [s.id, s.title]; })) + '</select><button type="submit" class="btn">배정</button></form>';
+  if (own.length) h += '<form data-form="asg" class="opts" novalidate><span class="lab">더 배정할 세트 (묶음을 열어 체크, 여러 개 한꺼번에 됩니다)</span>' +
+    setTree(own, 'asgset', function(){ return false; }, 'as') + '<button type="submit" class="btn">고른 세트 배정</button></form>';
   else h += '<p class="small muted">더 배정할 내 세트가 없습니다. 세트 목록에서 세트를 먼저 만들어 주세요.</p>';
   h += '</section>';
 
@@ -954,8 +1012,8 @@ function vClass(){
     return '<li><span class="t"><b>' + esc(t.title) + '</b><span class="small muted">' + testDesc(t) + '</span></span>' +
       '<button type="button" class="link danger" data-act="rm-test" data-id="' + esc(t.id) + '">삭제</button></li>'; }).join('') + '</ul>';
   if (asg.length){
-    h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span><div class="checks">' +
-      asg.map(function(s, k){ return '<label><input type="checkbox" data-mtset="' + esc(s.id) + '"' + (k === 0 ? ' checked' : '') + '>' + esc(s.title) + (s.st === 's' ? ' (문장)' : '') + '</label>'; }).join('') + '</div>' +
+    h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span>' +
+      setTree(asg, 'mtset', function(s){ return s === asg[0]; }, 'mt') +
       '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['40','40문항'],['50','50문항'],['0','전체']]) + '</select></div>' +
       '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','없음'],['3','3분'],['5','5분'],['10','10분'],['15','15분'],['20','20분'],['30','30분']]) + '</select></div>' +
       '<div class="field"><label for="mt-tt">유형 (단어 세트)</label><select id="mt-tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기 (단어 보고 뜻을 직접)'],['sp','철자 쓰기 (뜻 보고 단어를 직접)'],['sx','뜻 쓰기 + 철자 쓰기']]) + '</select></div>' +
@@ -1792,8 +1850,12 @@ function formSubmit(kind){
     cl = { id:'c' + newId().slice(1), name:v, sets:[], tests:[] };
     P.classes.push(cl); markDirty(); go({ name:'class', id:cl.id });
   } else if (kind === 'asg'){
-    cl = curClass(); set = S.sets.find(function(s){ return s.id === $('#as-set').value; });
-    if (cl && set && cl.sets.indexOf(set.id) < 0){ cl.sets.push(set.id); pubCopy(set); markDirty(); render(); }
+    cl = curClass(); if (!cl) return;
+    v = Array.prototype.slice.call(document.querySelectorAll('[data-asgset]')).filter(function(x){ return x.checked; })
+      .map(function(x){ return S.sets.find(function(s){ return s.id === x.dataset.asgset; }); }).filter(function(s){ return s && cl.sets.indexOf(s.id) < 0; });
+    if (!v.length){ toast('배정할 세트를 체크해 주세요'); return; }
+    v.forEach(function(s){ cl.sets.push(s.id); pubCopy(s); });
+    markDirty(); render(); toast(v.length + '개 세트를 배정했어요');
   } else if (kind === 'mktest'){
     cl = curClass(); if (!cl) return;
     v = Array.prototype.slice.call(document.querySelectorAll('[data-mtset]')).filter(function(x){ return x.checked; }).map(function(x){ return pset(x.dataset.mtset); }).filter(Boolean);
@@ -1802,7 +1864,10 @@ function formSubmit(kind){
     if (v.length > 1) v = v.filter(function(s){ return s.st !== 's'; });
     if (!v.length){ toast('문장 세트는 하나씩만 낼 수 있어요'); return; }
     set = v[0];
-    var tt0 = { id:'t' + newId().slice(1), setId:set.id, title:$('#mt-title').value.trim() || (v.length > 1 ? v.map(function(s){ return s.title; }).join(' + ').slice(0, 60) : set.title), n:+$('#mt-n').value || 0,
+    var tt0 = { id:'t' + newId().slice(1), setId:set.id, title:$('#mt-title').value.trim() || (v.length > 1 ? (function(){
+      var k = grpKey(v[0].title);
+      if (k && v.every(function(s){ return grpKey(s.title) === k; })) return (k + ' ' + grpRest(v[0], k) + (v.length > 2 ? '~' : ', ') + grpRest(v[v.length - 1], k)).slice(0, 60);
+      return v.map(function(s){ return s.title; }).join(' + ').slice(0, 60); })() : set.title), n:+$('#mt-n').value || 0,
       tt:$('#mt-tt').value, dir:$('#mt-dir').value, min:+$('#mt-min').value || 0, due:$('#mt-due').value || '', pass:+$('#mt-pass').value || 0 };
     if (v.length > 1) tt0.sets = v.map(function(s){ return s.id; });
     cl.tests.push(tt0);
