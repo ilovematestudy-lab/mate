@@ -394,6 +394,7 @@ function pset(id){ return P.sets.find(function(s){ return s.id === id; }) || nul
 function pubCopy(set){
   var o = { id:set.id, title:set.title, cards:set.cards.map(function(c){ var x = { w:c.w, m:c.m }; EXTRA.forEach(function(k){ if (c[k]) x[k] = c[k]; }); return x; }) };
   if (set.st) o.st = set.st;
+  if (set.grp) o.grp = set.grp;
   var i = P.sets.findIndex(function(s){ return s.id === set.id; });
   if (i >= 0) P.sets[i] = o; else P.sets.push(o);
 }
@@ -418,7 +419,8 @@ function syncClassSets(){
       return o;
     });
     if (l){ l.title = String(ps.title); l.cards = cards; l.st = ps.st === 's' ? 's' : undefined; }
-    else S.sets.unshift({ id:id, cls:true, title:String(ps.title), st:ps.st === 's' ? 's' : undefined, cards:cards, createdAt:0, updatedAt:0 });
+    else S.sets.unshift(l = { id:id, cls:true, title:String(ps.title), st:ps.st === 's' ? 's' : undefined, cards:cards, createdAt:0, updatedAt:0 });
+    if (ps.grp) l.grp = String(ps.grp).slice(0, 40); else delete l.grp;
   });
   saveLocal();
 }
@@ -844,6 +846,9 @@ function vEdit(){
   var st = edKind(), sen = st === 's';
   var text = V.text != null ? V.text : set ? set.cards.map(cardLine).join('\n') : '';
   var title = V.title != null ? V.title : set ? set.title : '';
+  var grp = V.grp != null ? V.grp : set && set.grp ? set.grp : '';
+  var gnames = [];
+  S.sets.forEach(function(s){ var k = setGrp(s); if (k && gnames.indexOf(k) < 0) gnames.push(k); });
   var r = parseText(text, st);
   var h = '<div class="backline"><button type="button" class="link" data-act="cancel-edit">← 취소</button></div>' +
     '<h1>' + (set ? '세트 수정' : '새 세트') + '</h1>';
@@ -851,6 +856,8 @@ function vEdit(){
     '<button type="button" data-act="kind" data-v="s" aria-pressed="' + sen + '">문장 세트</button></div>';
   h += '<form data-form="edit" class="box" novalidate>' +
     '<div class="field"><label for="ed-title">세트 이름</label><input type="text" id="ed-title" maxlength="80" value="' + esc(title) + '" placeholder="' + (sen ? '예: 3과 본문 핵심 문장' : '예: 9월 모의고사 31~34번') + '"></div>' +
+    '<div class="field"><label for="ed-grp">묶음 이름 (비우면 세트 이름 앞부분으로 저절로 묶여요)</label><input type="text" id="ed-grp" maxlength="40" list="ed-grps" autocomplete="off" value="' + esc(grp) + '" placeholder="예: 판매영 백심">' +
+    '<datalist id="ed-grps">' + gnames.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' +
     '<div class="field"><label for="ed-body">' + (sen ? '문장과 해석 (한 줄에 하나씩)' : '단어와 뜻 (한 줄에 하나씩)') + '</label>' +
     '<textarea id="ed-body" spellcheck="false" autocapitalize="off" placeholder="' +
     (sen ? 'I get up at seven. 나는 7시에 일어난다.&#10;She likes music. | 그녀는 음악을 좋아한다.' : 'acquire 얻다, 습득하다&#10;adapt - 적응하다&#10;ambiguous : 모호한 | Her answer was ambiguous.') + '">' + esc(text) + '</textarea></div>' +
@@ -877,7 +884,9 @@ function countLabel(r, st){
 function saveEdit(){
   var title = $('#ed-title').value.trim(), text = $('#ed-body').value, st = edKind();
   var r = parseText(text, st);
-  V.title = title; V.text = text;
+  var grp = (($('#ed-grp') || {}).value || '').trim().slice(0, 40);
+  var putGrp = function(s){ if (grp) s.grp = grp; else delete s.grp; };
+  V.title = title; V.text = text; V.grp = grp;
   if (!V.id && /^\s*#\s*\S/m.test(text)){
     /* '# 세트 이름' 줄로 나뉜 목록은 여러 세트를 한꺼번에 만든다 */
     var groups = [], cur = null, many = [], t0 = Date.now();
@@ -891,7 +900,7 @@ function saveEdit(){
       if (!pr.cards.length) return;
       var ns = { id:newId(), title:(title ? title + ' ' : '') + g.title, cards:pr.cards, createdAt:t0 - k, updatedAt:0 };
       if (st === 's') ns.st = 's';
-      many.push(ns);
+      putGrp(ns); many.push(ns);
     });
     if (!many.length){ V.err = '"# 세트 이름" 줄 아래에 단어를 한 줄에 하나씩 적어 주세요.'; render(); return; }
     S.sets = many.concat(S.sets);
@@ -910,7 +919,9 @@ function saveEdit(){
       EXTRA.forEach(function(k){ if (c[k]) o[k] = c[k]; else delete o[k]; });
       return o;
     });
-    set.title = title; delete set.sample; set.sec = 0;
+    var g0 = set.grp || '';
+    set.title = title; putGrp(set); delete set.sample; set.sec = 0;
+    if (T.teacher && (set.grp || '') !== g0) markDirty();   /* 묶음 이름은 올려야 다른 기기·학생 화면에도 남는다 */
     if (!set.createdAt) set.createdAt = Date.now();
   } else {
     var per = +($('#ed-split') || {}).value || 0;
@@ -920,7 +931,7 @@ function saveEdit(){
       for (var k = 0; k * per < r.cards.length; k++){
         var part = { id:newId(), title:title + ' Day ' + (k + 1), cards:r.cards.slice(k * per, (k + 1) * per), createdAt:now - k, updatedAt:0 };
         if (st === 's') part.st = 's';
-        made.push(part);
+        putGrp(part); made.push(part);
       }
       S.sets = made.concat(S.sets);
       made.forEach(touch);
@@ -930,7 +941,7 @@ function saveEdit(){
     }
     set = { id:newId(), title:title, cards:r.cards, createdAt:Date.now(), updatedAt:0 };
     if (st === 's') set.st = 's';
-    S.sets.unshift(set);
+    putGrp(set); S.sets.unshift(set);
   }
   touch(set);
   if (T.teacher && pset(set.id)){ pubCopy(set); markDirty(); }
@@ -978,14 +989,17 @@ function grpKey(t){
   var m = /^(.*?\S)\s*(?:(?:CH|Ch|ch|Chapter|CHAPTER|DAY|Day|day|Unit|UNIT|unit|Lesson|LESSON|Part|PART|Week|WEEK|Step|STEP)\s*\.?\s*\d|[①-⑳])/.exec(t) || /^(.*?\S)\s+\d+\s*(?:과|강|회|일차|주차)?$/.exec(t);
   return m ? m[1] : '';
 }
+/* 선생님이 정한 묶음 이름(grp)이 있으면 그것, 없으면 이름 앞부분 */
+function setGrp(s){ return s.grp ? String(s.grp) : grpKey(s.title); }
 function grpSets(list){
   var gs = [], by = {}, solo = [];
-  list.forEach(function(s){ var k = grpKey(s.title); if (!k) { solo.push(s); return; }
-    if (!by['k:' + k]){ by['k:' + k] = { key:k, sets:[] }; gs.push(by['k:' + k]); } by['k:' + k].sets.push(s); });
-  gs = gs.filter(function(g){ if (g.sets.length > 1) return true; solo.push(g.sets[0]); return false; });
+  list.forEach(function(s){ var k = setGrp(s); if (!k) { solo.push(s); return; }
+    if (!by['k:' + k]){ by['k:' + k] = { key:k, sets:[], man:false }; gs.push(by['k:' + k]); } by['k:' + k].sets.push(s); if (s.grp) by['k:' + k].man = true; });
+  /* 저절로 생긴 묶음은 2개 이상일 때만, 직접 정한 묶음은 하나여도 묶음 */
+  gs = gs.filter(function(g){ if (g.sets.length > 1 || g.man) return true; solo.push(g.sets[0]); return false; });
   return { gs:gs, solo:solo };
 }
-function grpRest(s, k){ var r = s.title.slice(k.length).replace(/^\s+/, ''); return r || s.title; }
+function grpRest(s, k){ if (s.title.indexOf(k) !== 0) return s.title; var r = s.title.slice(k.length).replace(/^\s+/, ''); return r || s.title; }
 var tOpen = {};
 /* 체크 칸 트리: attr = data-속성 이름, on(s) = 처음 체크 여부 */
 function setTree(list, attr, on, pre){
@@ -1801,8 +1815,8 @@ function act(name, el){
     case 'open': go({ name:'set', id:el.dataset.id }); break;
     case 'edit': go({ name:'edit', id:V.id }); break;
     case 'cancel-edit': go(V.id ? { name:'set', id:V.id } : { name:'home' }); break;
-    case 'kind': V.st = el.dataset.v === 's' ? 's' : undefined; V.title = $('#ed-title').value; V.text = $('#ed-body').value; V.err = ''; render(); break;
-    case 'ask-del': V.askDel = true; V.title = $('#ed-title').value; V.text = $('#ed-body').value; render(); break;
+    case 'kind': V.st = el.dataset.v === 's' ? 's' : undefined; V.title = $('#ed-title').value; V.text = $('#ed-body').value; V.grp = $('#ed-grp').value; V.err = ''; render(); break;
+    case 'ask-del': V.askDel = true; V.title = $('#ed-title').value; V.text = $('#ed-body').value; V.grp = $('#ed-grp').value; render(); break;
     case 'no-del': V.askDel = false; render(); break;
     case 'del': delSet(); break;
     case 'pref': S.prefs[el.dataset.k] = el.dataset.v; saveLocal(); render(); break;
@@ -1896,8 +1910,8 @@ function formSubmit(kind){
     if (!v.length){ toast('문장 세트는 하나씩만 낼 수 있어요'); return; }
     set = v[0];
     var tt0 = { id:'t' + newId().slice(1), setId:set.id, title:$('#mt-title').value.trim() || (v.length > 1 ? (function(){
-      var k = grpKey(v[0].title);
-      if (k && v.every(function(s){ return grpKey(s.title) === k; })) return (k + ' ' + grpRest(v[0], k) + (v.length > 2 ? '~' : ', ') + grpRest(v[v.length - 1], k)).slice(0, 60);
+      var k = setGrp(v[0]);
+      if (k && v.every(function(s){ return setGrp(s) === k && s.title.indexOf(k) === 0; })) return (k + ' ' + grpRest(v[0], k) + (v.length > 2 ? '~' : ', ') + grpRest(v[v.length - 1], k)).slice(0, 60);
       return v.map(function(s){ return s.title; }).join(' + ').slice(0, 60); })() : set.title), n:+$('#mt-n').value || 0,
       tt:$('#mt-tt').value, dir:$('#mt-dir').value, min:+$('#mt-min').value || 0, due:$('#mt-due').value || '', pass:+$('#mt-pass').value || 0 };
     if (v.length > 1) tt0.sets = v.map(function(s){ return s.id; });
@@ -2062,6 +2076,7 @@ function addLib(lib){
     if (!validSet(s) || S.sets.some(function(x){ return x.id === s.id; })) return;
     var o = { id:s.id, title:String(s.title), cards:s.cards.map(function(c){ var x = { w:String(c.w), m:String(c.m) }; EXTRA.forEach(function(k){ if (c[k]) x[k] = String(c[k]); }); return x; }), createdAt:+s.createdAt || Date.now(), updatedAt:0 };
     if (s.st === 's') o.st = 's';
+    if (s.grp) o.grp = String(s.grp).slice(0, 40);
     S.sets.push(o);
   });
   saveLocal();
@@ -2101,6 +2116,7 @@ publishPage = function(){
   var lib = S.sets.filter(function(s){ return !s.cls && !s.virt && !s.sample; }).map(function(s){
     var o = { id:s.id, title:s.title, createdAt:s.createdAt || 0, cards:s.cards.map(function(c){ var x = { w:c.w, m:c.m }; EXTRA.forEach(function(k){ if (c[k]) x[k] = c[k]; }); return x; }) };
     if (s.st) o.st = s.st;
+    if (s.grp) o.grp = s.grp;
     return o;
   });
   var doc = { classes:P.classes, sets:P.sets, lib:lib, hook:'' };
