@@ -1273,7 +1273,7 @@ function sheetHtml(set, o){
   var idx = shuffle(o ? set.cards.map(function(_, k){ return k; }) : scopeOrSet(set));
   var n = o ? (o.n > 0 ? Math.min(o.n, idx.length) : idx.length) : S.prefs.tn === 'all' ? idx.length : Math.min(+S.prefs.tn, idx.length);
   idx = idx.slice(0, n);
-  var pl = sen ? '1' : S.prefs.pl === '4t' || S.prefs.pl === '4' ? S.prefs.pl : '2';
+  var pl = sen ? '2 sen' : S.prefs.pl === '4t' || S.prefs.pl === '4' ? S.prefs.pl : '2';
   var q, a;
   if (pl === '4t'){
     /* 4칸 표: 번호·문제·답칸 | 번호·문제·답칸. 줄마다 왼쪽→오른쪽(1·2 / 3·4 …)으로 채워 쪽이 넘어가도 번호가 이어진다 */
@@ -1293,7 +1293,14 @@ function sheetHtml(set, o){
     q = tbl(false); a = tbl(true);
   } else {
     /* 문장 세트: 해석 + 섞은 낱말(순서 배열) */
-    var mix1 = function(s){ var w = String(s).trim().replace(/[?!]+$/, ''); if (!/(\b[a-z]\.[a-z]\.|\b(?:Mr|Mrs|Ms|Dr|St)\.)$/i.test(w)) w = w.replace(/\.+$/, ''); w = w.split(/\s+/); var o = w.slice(); for (var k = 0; k < 6 && o.join(' ') === w.join(' '); k++) o = shuffle(o); return '( ' + o.join(' / ') + ' )'; };
+    /* 낱말을 앞에서부터 덩어리(쉼표 뒤 또는 5~6개)로 나누고, 덩어리 안에서만 섞는다 */
+    var mix1 = function(s){
+      var w = String(s).trim().split(/\s+/);
+      var gs = [], g = [];
+      w.forEach(function(x, k){ g.push(x); var left = w.length - k - 1; if (left >= 2 && (g.length >= 7 || (g.length >= 4 && /[,;:]$/.test(x)))){ gs.push(g); g = []; } });
+      if (g.length) gs.push(g);
+      return gs.map(function(a){ var o = a.slice(); for (var k = 0; k < 6 && a.length > 1 && o.join(' ') === a.join(' '); k++) o = shuffle(o); return '(' + o.join(' / ') + ')'; }).join('  ');
+    };
     var mix = function(s){ return String(s).trim().split(/\s+(?=[A-Z]:\s)/).map(function(p){ var m = /^([A-Z]:)\s+(.*)$/.exec(p); return m ? m[1] + ' ' + mix1(m[2]) : mix1(p); }).join('   '); };
     q = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span>' + (sen ? '<span class="wb">' + esc(mix(c.w)) + '</span>' : '') + '<span class="a"></span></li>'; }).join('') + '</ol>';
     a = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="k">' + esc(wm ? c.m : c.w) + '</span></li>'; }).join('') + '</ol>';
@@ -1314,7 +1321,7 @@ function sheetHtml(set, o){
     'ol{margin:0;padding-left:8mm;column-count:2;column-gap:10mm}ol.c1{column-count:1}ol.c4{column-count:4;column-gap:5mm;padding-left:6mm;font-size:9.5pt}' +
     'li{break-inside:avoid;padding:1.6mm 0;border-bottom:1px dotted #bbb}' +
     'li .q{display:block;font-weight:700}li .a{display:block;height:7mm;border-bottom:1px solid #333}ol.c1 li .a{height:10mm}ol.c4 li{padding:1mm 0}ol.c4 li .a{height:6mm}' +
-    'li .k{display:block;color:#13877a;font-weight:700}li .wb{display:block;margin-top:1mm;font-size:10.5pt;color:#333;word-spacing:.5mm}' +
+    'li .k{display:block;color:#13877a;font-weight:700}li .wb{display:block;margin-top:1.2mm;font-size:10.5pt;color:#222;line-height:1.6}ol.sen{column-gap:14mm;column-rule:1px solid #ccc}ol.sen li{border-bottom:0;padding:2mm 0 3mm}ol.sen li .a{height:auto;min-height:20mm;border-bottom:1px solid #777}' +
     'table.t4{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}table.t4 col.cn{width:9mm}table.t4 col.cq{width:auto}table.t4 col.ca{width:22%}' +
     'table.t4 th,table.t4 td{border:1px solid #555;padding:1.4mm 2mm;height:8.5mm;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}' +
     'table.t4 th{background:#eef1f4;color:#1f3b63;font-size:9.5pt;height:auto}table.t4 td.no{text-align:center;color:#555;font-size:9pt;padding:1.4mm 0;white-space:nowrap}table.t4 td.tq{font-weight:700}table.t4 td.ta b{color:#13877a}' +
