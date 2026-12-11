@@ -114,8 +114,8 @@ a.row:hover b{color:var(--blue)}
 .mitem p{font-size:14px;color:var(--sub)}
 
 /* 재원생 공간 */
-.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.stcard{display:grid;grid-template-columns:1fr auto;gap:4px 20px;align-items:center;padding:30px 32px;transition:.15s}
+.stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.stcard{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:28px 26px;transition:.15s}
 .stcard:hover{border-color:var(--blue);box-shadow:0 18px 40px rgba(20,40,120,.08)}
 .stcard small{font-size:13px;font-weight:700;color:var(--blue)}
 .stcard b{display:block;font-size:24px;font-weight:850;letter-spacing:-.02em;margin:2px 0 6px}
@@ -377,6 +377,12 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
         <small>단어 · 문장 암기</small>
         <b>단어 암기장</b>
         <p>반에 배정된 단어를 외우고 테스트를 볼 수 있어요.</p>
+        <em>›</em>
+      </a>
+      <a class="box stcard" href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?p=math">
+        <small>수학 질문</small>
+        <b>수학 풀이 도우미</b>
+        <p>모르는 문제를 사진으로 올리면 힌트와 단계별 풀이를 보여 줘요.</p>
         <em>›</em>
       </a>
     </div>
