@@ -706,17 +706,20 @@ function testSetId(t){
   return xid;
 }
 function joinBox(){
-  var cur = P.classes.find(function(c){ return c.id === V.jc; }) || P.classes[0], ro = rosterOf(cur);
-  return '<form data-form="join" class="box" novalidate><h2>반에 들어가기</h2><div class="fields">' +
-    '<div class="field"><label for="jn-class">반</label><select id="jn-class">' + P.classes.map(function(c){ return '<option value="' + esc(c.id) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field"><label for="jn-name">이름</label>' + (ro.length
-      ? '<select id="jn-name"><option value="">이름을 고르세요</option>' + ro.map(function(n){ return '<option value="' + esc(n) + '"' + (n === V.jn ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'
-      : '<input type="text" id="jn-name" maxlength="20" autocomplete="off" value="' + esc(V.jn || '') + '">') + '</div></div>' +
+  if (V.jv){
+    var ms = P.classes.filter(function(c){ return rosterOf(c).indexOf(V.jv) >= 0; }), list = ms.length ? ms : P.classes;
+    return '<form data-form="join2" class="box" novalidate><h2>반 고르기</h2>' +
+      '<p>' + esc(V.jv) + ' 학생, 들어갈 반을 골라 주세요.</p><div class="fields">' +
+      '<div class="field"><label for="jn-class">반</label><select id="jn-class">' + list.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      '<button type="submit" class="btn primary">들어가기</button> <button type="button" class="link" data-act="jreset">다른 이름으로</button></form>';
+  }
+  return '<form data-form="join" class="box" novalidate><h2>로그인</h2><div class="fields">' +
+    '<div class="field"><label for="jn-name">이름</label><input type="text" id="jn-name" maxlength="20" autocomplete="username" value="' + esc(V.jn || '') + '"></div>' +
+    '<div class="field"><label for="jn-pw">비밀번호</label><input type="password" id="jn-pw" maxlength="20" inputmode="numeric" autocomplete="current-password"></div></div>' +
     (V.err ? '<p class="err" role="alert">' + esc(V.err) + '</p>' : '') +
-    '<button type="submit" class="btn primary">들어가기</button>' +
-    '<p class="small muted">선생님이 올린 세트와 테스트가 보입니다. 이름은 이 기기에만 저장되고, 학습 현황을 보낼 때만 선생님께 전달됩니다.</p></form>';
-}
-function classHome(cl){
+    '<button type="submit" class="btn primary"' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? '확인하는 중…' : '들어가기') + '</button>' +
+    '<p class="small muted">학원에 등록된 이름과 비밀번호를 넣어 주세요. 이름은 이 기기에 저장되고, 학습 현황을 보낼 때만 선생님께 전달됩니다.</p></form>';
+}function classHome(cl){
   var h = '<section class="box"><div class="who"><span>' + esc(cl.name) + ' · ' + esc(S.me.n) + '</span>' +
     (V.askLeave ? '' : '<button type="button" class="link" data-act="leave">반 바꾸기</button>') + '</div>';
   if (V.askLeave) h += '<p class="small">다른 반으로 바꿉니다. 이 반의 학습 기록은 이 기기에 남아 있어서, 돌아오면 이어서 할 수 있습니다.</p><div class="row"><button type="button" class="btn no" data-act="leave-yes">반 바꾸기</button><button type="button" class="btn" data-act="leave-no">그대로 두기</button></div>';
@@ -1880,6 +1883,7 @@ function act(name, el){
     case 'discard': try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} T.dirty = false; T.err = ''; readPage(); render(); break;
     case 'rm-asg': cl = curClass(); if (cl){ cl.sets = cl.sets.filter(function(x){ return x !== el.dataset.id; }); dropUnused(); markDirty(); render(); } break;
     case 'rm-test': cl = curClass(); if (cl){ cl.tests = cl.tests.filter(function(t){ return t.id !== el.dataset.id; }); markDirty(); render(); } break;
+    case 'jreset': V.jv = null; V.err = ''; render(); break;
     case 't-sheet': cl = curClass(); (function(){
       var t = cl && cl.tests.find(function(x){ return x.id === el.dataset.id; }); if (!t) return;
       var parts = tSets(t).map(pset).filter(Boolean); if (!parts.length){ toast('세트를 찾지 못했습니다'); return; }
@@ -1899,9 +1903,29 @@ function formSubmit(kind){
   else if (kind === 'sent') sentSubmit();
   else if (kind === 'tsp') testAnswer($('#spell-in').value);
   else if (kind === 'join'){
-    v = $('#jn-name').value.trim().slice(0, 20); cl = P.classes.find(function(c){ return c.id === $('#jn-class').value; });
-    if (!v || !cl){ V.err = '이름을 적어 주세요.'; V.jn = v; render(); $('#jn-name').focus(); return; }
-    S.me = { c:cl.id, n:v }; syncClassSets(); go({ name:'home' });
+    v = $('#jn-name').value.replace(/\s+/g, ' ').trim().slice(0, 20); var pw = $('#jn-pw').value.trim();
+    if (V.busy) return;
+    if (!v || !pw){ V.err = '이름과 비밀번호를 적어 주세요.'; V.jn = v; render(); $(v ? '#jn-pw' : '#jn-name').focus(); return; }
+    V.jn = v; V.err = ''; V.busy = true; render();
+    var done = function(ok, msg){
+      V.busy = false;
+      if (!ok){ V.err = msg; render(); return; }
+      var ms = P.classes.filter(function(c){ return rosterOf(c).indexOf(v) >= 0; });
+      if (ms.length === 1 || P.classes.length === 1){ S.me = { c:(ms[0] || P.classes[0]).id, n:v }; syncClassSets(); go({ name:'home' }); return; }
+      V.jv = v; render();
+    };
+    var wrong = '이름이나 비밀번호가 맞지 않아요. 학원에 등록된 이름 그대로 적어 주세요.';
+    /* 서버가 학생 확인을 아직 모르면(옛 버전) 비밀번호 1234만 본다 */
+    if (typeof apiPost !== 'function'){ done(pw === '1234', wrong); return; }
+    apiPost({ a:'stu', n:v, pw:pw }).then(function(r){
+      if (r && r.ok) done(true);
+      else if (r && (r.code === 'unknown' || r.code === 'nosheet' || r.code === 'auth')) done(pw === '1234', wrong);
+      else done(false, r && r.code === 'locked' ? '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.' : wrong);
+    }, function(){ done(false, '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.'); });
+  } else if (kind === 'join2'){
+    cl = P.classes.find(function(c){ return c.id === $('#jn-class').value; });
+    if (!cl || !V.jv) return;
+    S.me = { c:cl.id, n:V.jv }; V.jv = null; syncClassSets(); go({ name:'home' });
   } else if (kind === 'newclass'){
     v = $('#nc-name').value.trim();
     if (!v){ V.err = '반 이름을 적어 주세요.'; render(); $('#nc-name').focus(); return; }
