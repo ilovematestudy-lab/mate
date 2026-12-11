@@ -186,6 +186,14 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .mg-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding:2px}
 .mg-item{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}.mg-item input{width:18px;height:18px}
 .mg-more summary{cursor:pointer;margin-bottom:6px}
+.lmtop{display:flex;justify-content:flex-end;margin:4px 0}
+.lmbar{margin:8px 0}
+.lmrow{display:flex;align-items:center;gap:4px}
+.lm-ck{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.lm-ck .set-title{flex:1;min-width:0}
+.lm-ck .bx{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.lmrow.on .lm-ck{border-color:var(--accent,#2f55e0);background:color-mix(in srgb,var(--accent,#2f55e0) 7%,var(--card))}
+.lmrow.on .bx{background:var(--accent,#2f55e0);border-color:var(--accent,#2f55e0)}
 .err{color:var(--no);font-size:14px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:10;max-width:calc(100% - 32px)}
 /* 구간·예문·자동 넘김 */
@@ -645,8 +653,14 @@ function tags(s){
 }
 function pct(r){ return r && +r.t ? Math.round(+r.s / +r.t * 100) : 0; }
 function fmtDate(t){ var d = new Date(+t || 0); return (d.getMonth() + 1) + '/' + d.getDate(); }
+function lmOk(s){ return !s.cls && !s.virt; }
 function setRow(s, lab){
   var n = s.cards.length, m = mastered(s), u = unitOf(s);
+  if (V.lm && lmOk(s)){
+    var on = !!(V.sel && V.sel[s.id]);
+    return '<li class="lmrow' + (on ? ' on' : '') + '"><button type="button" class="lm-ck" data-act="lm-tog" data-id="' + esc(s.id) + '" aria-pressed="' + on + '"><span class="bx">' + (on ? '✓' : '') + '</span><span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span><span class="small muted">' + n + u + '</span></button>' +
+      '<button type="button" class="icon" data-act="lm-up" data-id="' + esc(s.id) + '" aria-label="위로">▲</button><button type="button" class="icon" data-act="lm-down" data-id="' + esc(s.id) + '" aria-label="아래로">▼</button></li>';
+  }
   var last = s.last ? ' · 최근 테스트 ' + Math.round(s.last.score / s.last.total * 100) + '점' : '';
   var due = s.virt ? 0 : s.cards.filter(isDue).length;
   return '<li><button type="button" class="setrow" data-act="open" data-id="' + esc(s.id) + '">' +
@@ -662,7 +676,7 @@ function setList(list, pre){
     var op = tOpen[tk] !== undefined ? tOpen[tk] : one;
     return '<details class="sgrp" data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><span class="sg-t"><b>' + esc(x.key) + '</b>' +
       '<span class="small muted">' + x.sets.length + '세트 · ' + n + '개 중 ' + m + '개 외움' + (due ? ' · <b class="due">복습 ' + due + '</b>' : '') + '</span></span></summary>' +
-      '<ul class="sets">' + x.sets.map(function(s){ return setRow(s, grpRest(s, x.key)); }).join('') + '</ul></details>';
+      '<ul class="sets">' + (V.lm ? '<li class="lmall"><button type="button" class="link" data-act="lm-grp" data-k="' + esc(x.key) + '">이 묶음 모두 고르기 / 풀기</button></li>' : '') + x.sets.map(function(s){ return setRow(s, grpRest(s, x.key)); }).join('') + '</ul></details>';
   };
   /* 원래 순서를 지킨다: 묶음은 첫 세트 자리에, 낱개는 이어지는 것끼리 한 목록으로 */
   var h = '', run = [], done = [];
@@ -768,8 +782,61 @@ function vHome(){
   if (!T.teacher) h += '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
   buildWrong();
   if (!mine.length && !W.cards.length) h += '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
-  else h += setList((W.cards.length ? [W] : []).concat(mine), 'hm');
+  else h += lmBar(mine) + setList((W.cards.length && !V.lm ? [W] : []).concat(mine), 'hm');
   return h;
+}
+
+/* 첫 화면 목록 편집: 여러 개 고르기 → 지우기, ▲▼ 순서 바꾸기 */
+function lmSel(){ return Object.keys(V.sel || {}); }
+function lmBar(mine){
+  if (!mine.some(lmOk)) return '';
+  if (!V.lm) return '<div class="lmtop"><button type="button" class="link" data-act="lm">목록 편집 (여러 개 지우기 · 순서 바꾸기)</button></div>';
+  var cnt = lmSel().length, asg = T.teacher ? lmSel().filter(function(id){ return pset(id); }).length : 0;
+  return '<div class="box lmbar"><b>목록 편집</b><p class="small muted">세트를 눌러 고르고, ▲▼로 순서를 바꿔요. 묶음은 펼쳐야 보여요.</p>' +
+    '<div class="row">' + (T.teacher && T.doc ? '<button type="button" class="btn" data-act="lm-gone">다른 기기에서 지운 세트 고르기</button>' : '') +
+    '<button type="button" class="btn" data-act="lm-none"' + (cnt ? '' : ' disabled') + '>고른 것 풀기</button>' +
+    '<button type="button" class="btn no" data-act="lm-ask"' + (cnt ? '' : ' disabled') + '>고른 ' + cnt + '개 지우기</button>' +
+    '<button type="button" class="btn primary" data-act="lm-done">완료</button></div>' +
+    (V.lmMsg ? '<p class="small" role="status">' + esc(V.lmMsg) + '</p>' : '') +
+    (V.lmAsk && cnt ? '<div class="box"><p>고른 세트 ' + cnt + '개와 학습 기록을 지웁니다. 되돌릴 수 없습니다.' + (asg ? ' 그중 ' + asg + '개는 반에 배정돼 있어서, 반에서도 빠지고 그 세트로 낸 테스트도 없어집니다.' : '') + '</p>' +
+      '<div class="row"><button type="button" class="btn no" data-act="lm-del">지우기</button><button type="button" class="btn" data-act="lm-no">그대로 두기</button></div></div>' : '') +
+    '</div>';
+}
+function lmGone(){
+  var doc = T.doc || {}, ids = {};
+  (doc.lib || []).concat(doc.sets || []).forEach(function(s){ if (s && s.id) ids[s.id] = 1; });
+  V.sel = {}; var n = 0;
+  S.sets.forEach(function(s){ if (lmOk(s) && !s.sample && !ids[s.id]){ V.sel[s.id] = 1; n++; } });
+  V.lmAsk = false;
+  V.lmMsg = n ? '서버에 없는 세트 ' + n + '개를 골랐어요. 이 기기에서만 새로 만들고 아직 안 올린 세트도 섞여 있을 수 있으니, 지우기 전에 한 번 훑어보세요.' : '서버에 없는 세트가 없어요. 이 기기 목록이 서버와 같아요.';
+  render();
+}
+function lmDelete(){
+  var ids = lmSel(); if (!ids.length) return;
+  var asg = false;
+  S.sets = S.sets.filter(function(s){ return ids.indexOf(s.id) < 0; });
+  ids.forEach(function(id){
+    if (cloud.db && cloud.state !== 'off'){ try { ref(id).delete().catch(function(){}); } catch (e) {} }
+    if (T.teacher && pset(id)){ asg = true; P.classes.forEach(function(c){ c.sets = c.sets.filter(function(x){ return x !== id; }); }); }
+  });
+  if (asg) dropUnused();
+  saveLocal();
+  if (T.teacher) markDirty();
+  V.sel = {}; V.lmAsk = false; V.lmMsg = '';
+  toast('세트 ' + ids.length + '개를 지웠습니다' + (T.teacher ? ' · 학생에게 올리기를 눌러 주세요' : ''));
+  render();
+}
+function lmMove(id, dir){
+  var i = S.sets.findIndex(function(s){ return s.id === id; }); if (i < 0) return;
+  var k = setGrp(S.sets[i]), mates = S.sets.filter(function(s){ return lmOk(s) && setGrp(s) === k; }).length;
+  for (var j = i + dir; j >= 0 && j < S.sets.length; j += dir){
+    var o = S.sets[j]; if (!lmOk(o)) continue;
+    if (mates > 1 && setGrp(o) !== k) continue;
+    S.sets[j] = S.sets[i]; S.sets[i] = o;
+    saveLocal(); if (T.teacher) markDirty();
+    break;
+  }
+  render();
 }
 
 /* ---------- 화면: 세트 ---------- */
@@ -1914,6 +1981,22 @@ function act(name, el){
     case 'ask-del': V.askDel = true; V.title = $('#ed-title').value; V.text = $('#ed-body').value; V.grp = $('#ed-grp').value; render(); break;
     case 'no-del': V.askDel = false; render(); break;
     case 'del': delSet(); break;
+    case 'lm': V.lm = true; V.sel = {}; V.lmAsk = false; V.lmMsg = ''; render(); break;
+    case 'lm-done': V.lm = false; V.sel = null; V.lmAsk = false; V.lmMsg = ''; render(); break;
+    case 'lm-tog': V.sel = V.sel || {}; if (V.sel[el.dataset.id]) delete V.sel[el.dataset.id]; else V.sel[el.dataset.id] = 1; V.lmAsk = false; render(); break;
+    case 'lm-grp': (function(){
+      var k = el.dataset.k, gs = S.sets.filter(function(s){ return lmOk(s) && setGrp(s) === k; });
+      V.sel = V.sel || {}; var all = gs.every(function(s){ return V.sel[s.id]; });
+      gs.forEach(function(s){ if (all) delete V.sel[s.id]; else V.sel[s.id] = 1; });
+      V.lmAsk = false; render();
+    })(); break;
+    case 'lm-none': V.sel = {}; V.lmAsk = false; V.lmMsg = ''; render(); break;
+    case 'lm-gone': lmGone(); break;
+    case 'lm-ask': V.lmAsk = true; render(); break;
+    case 'lm-no': V.lmAsk = false; render(); break;
+    case 'lm-del': lmDelete(); break;
+    case 'lm-up': lmMove(el.dataset.id, -1); break;
+    case 'lm-down': lmMove(el.dataset.id, 1); break;
     case 'split-go': splitSet(); break;
     case 'merge-go': mergeSets(); break;
     case 'pref': S.prefs[el.dataset.k] = el.dataset.v; saveLocal(); render(); break;
