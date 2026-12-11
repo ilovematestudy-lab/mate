@@ -1059,6 +1059,7 @@ function vClass(){
   h += '<section class="box"><h2>테스트 출제</h2>';
   if (cl.tests.length) h += '<ul class="kv">' + cl.tests.map(function(t){
     return '<li><span class="t"><b>' + esc(t.title) + '</b><span class="small muted">' + testDesc(t) + '</span></span>' +
+      (T.dl ? '<button type="button" class="link" data-act="t-sheet" data-id="' + esc(t.id) + '">종이 시험지</button>' : '') +
       '<button type="button" class="link danger" data-act="rm-test" data-id="' + esc(t.id) + '">삭제</button></li>'; }).join('') + '</ul>';
   if (asg.length){
     h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span>' +
@@ -1264,9 +1265,10 @@ function publishPage(){
 }
 
 /* 종이 시험지: 인쇄용 파일을 만들어 저장한다 */
-function sheetHtml(set){
-  var sen = set.st === 's', wm = S.prefs.dir === 'wm' && !sen;
-  var idx = shuffle(scopeOrSet(set)), n = S.prefs.tn === 'all' ? idx.length : Math.min(+S.prefs.tn, idx.length);
+function sheetHtml(set, o){
+  var sen = set.st === 's', wm = (o ? o.dir !== 'mw' : S.prefs.dir === 'wm') && !sen;
+  var idx = shuffle(o ? set.cards.map(function(_, k){ return k; }) : scopeOrSet(set));
+  var n = o ? (o.n > 0 ? Math.min(o.n, idx.length) : idx.length) : S.prefs.tn === 'all' ? idx.length : Math.min(+S.prefs.tn, idx.length);
   idx = idx.slice(0, n);
   var pl = sen ? '1' : S.prefs.pl === '4t' || S.prefs.pl === '4' ? S.prefs.pl : '2';
   var q, a;
@@ -1319,11 +1321,11 @@ function sheetHtml(set){
     '<p class="how">' + how + '</p>' + q +
     '<section class="key">' + brand + '<h1>' + ttl + ' 정답</h1>' + a + '</section></body></html>';
 }
-function saveSheet(){
-  var set = curSet(); if (!set || !T.dl) return;
+function saveSheet(set, o){
+  set = set || curSet(); if (!set || !T.dl) return;
   var name = set.title.replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || '단어';
   var p;
-  try { p = T.dl.save({ filename:name + ' 시험지.html', data:sheetHtml(set) }); } catch (e) { toast('시험지를 만들지 못했습니다'); return; }
+  try { p = T.dl.save({ filename:name + ' 시험지.html', data:sheetHtml(set, o) }); } catch (e) { toast('시험지를 만들지 못했습니다'); return; }
   p.then(function(){ toast('시험지를 저장했습니다. 파일을 열어 인쇄하세요'); }, function(e){
     var c = e && e.code;
     if (c === 'not_granted' || c === 'capability_disabled'){ T.dl = null; render(); }
@@ -1878,6 +1880,13 @@ function act(name, el){
     case 'discard': try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} T.dirty = false; T.err = ''; readPage(); render(); break;
     case 'rm-asg': cl = curClass(); if (cl){ cl.sets = cl.sets.filter(function(x){ return x !== el.dataset.id; }); dropUnused(); markDirty(); render(); } break;
     case 'rm-test': cl = curClass(); if (cl){ cl.tests = cl.tests.filter(function(t){ return t.id !== el.dataset.id; }); markDirty(); render(); } break;
+    case 't-sheet': cl = curClass(); (function(){
+      var t = cl && cl.tests.find(function(x){ return x.id === el.dataset.id; }); if (!t) return;
+      var parts = tSets(t).map(pset).filter(Boolean); if (!parts.length){ toast('세트를 찾지 못했습니다'); return; }
+      var cards = []; parts.forEach(function(s){ s.cards.forEach(function(c){ cards.push(c); }); });
+      var vs = { id:'xp' + t.id, virt:true, title:t.title, cards:cards }; if (parts.length === 1 && parts[0].st) vs.st = parts[0].st;
+      saveSheet(vs, { n:+t.n || 0, dir:t.tt === 'sp' ? 'mw' : t.tt === 'sm' ? 'wm' : t.dir || 'wm' });
+    })(); break;
     case 'rm-stu': cl = curClass(); if (cl && S.res[cl.id]){ delete S.res[cl.id][el.dataset.n]; saveLocal(); saveRes(); render(); } break;
     case 'ask-rmclass': V.askDel = true; render(); break;
     case 'rmclass': cl = curClass(); if (cl){ P.classes = P.classes.filter(function(c){ return c !== cl; }); dropUnused(); delete S.res[cl.id]; saveLocal(); saveRes(); markDirty(); } go({ name:'teach' }); break;
