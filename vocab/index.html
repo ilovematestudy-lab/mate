@@ -1445,7 +1445,12 @@ function sheetHtml(set, o){
       return gs.map(function(a){ var o = a.slice(); for (var k = 0; k < 6 && a.length > 1 && o.join(' ') === a.join(' '); k++) o = shuffle(o); return '(' + o.join(' / ') + ')'; }).join('  ');
     };
     var mix = function(s){ return String(s).trim().split(/\s+(?=[A-Z]:\s)/).map(function(p){ var m = /^([A-Z]:)\s+(.*)$/.exec(p); return m ? m[1] + ' ' + mix1(m[2]) : mix1(p); }).join('   '); };
-    q = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span>' + (sen ? '<span class="wb">' + esc(mix(c.w)) + '</span>' : '') + '<span class="a"></span></li>'; }).join('') + '</ol>';
+    if (sen){
+      /* 문장 시험지: 한 쪽에 2단 × 5문제 = 10문제 (20문제면 종이 한 장 앞뒤) */
+      var cells = idx.map(function(ci, k){ var c = set.cards[ci]; return '<div class="si"><div class="q"><b>' + (k + 1) + '.</b> ' + esc(c.m) + '</div><div class="wb">' + esc(mix(c.w)) + '</div><div class="ln"></div></div>'; });
+      q = '';
+      for (var pg = 0; pg * 10 < cells.length; pg++) q += '<div class="pg' + (pg ? '' : ' p1') + '">' + cells.slice(pg * 10, pg * 10 + 10).join('') + '</div>';
+    } else q = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="a"></span></li>'; }).join('') + '</ol>';
     a = '<ol class="c' + pl + '">' + idx.map(function(ci){ var c = set.cards[ci]; return '<li><span class="q">' + esc(wm ? c.w : c.m) + '</span><span class="k">' + esc(wm ? c.m : c.w) + '</span></li>'; }).join('') + '</ol>';
   }
   var brand = '<div class="brand"><span class="logo">M</span><span class="acad">메이트영수 학원<small>MATE ACADEMY</small></span></div>';
@@ -1464,7 +1469,7 @@ function sheetHtml(set, o){
     'ol{margin:0;padding-left:8mm;column-count:2;column-gap:10mm}ol.c1{column-count:1}ol.c4{column-count:4;column-gap:5mm;padding-left:6mm;font-size:9.5pt}' +
     'li{break-inside:avoid;padding:1.6mm 0;border-bottom:1px dotted #bbb}' +
     'li .q{display:block;font-weight:700}li .a{display:block;height:7mm;border-bottom:1px solid #333}ol.c1 li .a{height:10mm}ol.c4 li{padding:1mm 0}ol.c4 li .a{height:6mm}' +
-    'li .k{display:block;color:#13877a;font-weight:700}li .wb{display:block;margin-top:1.2mm;font-size:10.5pt;color:#222;line-height:1.6}ol.sen{column-gap:14mm;column-rule:1px solid #ccc}ol.sen li{border-bottom:0;padding:2mm 0 3mm}ol.sen li .a{height:auto;min-height:20mm;border-bottom:1px solid #777}' +
+    'li .k{display:block;color:#13877a;font-weight:700}li .wb{display:block;margin-top:1.2mm;font-size:10.5pt;color:#222;line-height:1.6}ol.sen{column-gap:10mm;column-rule:1px solid #ccc;font-size:10pt}ol.sen li{padding:1.4mm 0}.pg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;column-gap:0;height:262mm}.pg.p1{height:222mm}.pg+.pg{break-before:page;page-break-before:always}@media screen{.pg+.pg{margin-top:16mm}}.si{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:2mm 4mm 2mm 0;border-bottom:1px dotted #bbb}.si:nth-child(n+6){padding:2mm 0 2mm 4mm;border-left:1px solid #ccc}.si .q{font-size:10pt;font-weight:700;line-height:1.35}.si .q b{color:#1f3b63}.si .wb{font-size:9.5pt;line-height:1.4;margin-top:1mm;color:#222}.si .ln{flex:1;min-height:9mm;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(8mm - 1px),#999 calc(8mm - 1px),#999 8mm)}' +
     'table.t4{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}table.t4 col.cn{width:9mm}table.t4 col.cq{width:auto}table.t4 col.ca{width:22%}' +
     'table.t4 th,table.t4 td{border:1px solid #555;padding:1.4mm 2mm;height:8.5mm;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}' +
     'table.t4 th{background:#eef1f4;color:#1f3b63;font-size:9.5pt;height:auto}table.t4 td.no{text-align:center;color:#555;font-size:9pt;padding:1.4mm 0;white-space:nowrap}table.t4 td.tq{font-weight:700}table.t4 td.ta b{color:#13877a}' +
