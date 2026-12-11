@@ -182,6 +182,10 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .wrongs .w{font-family:var(--display);font-size:18px;font-weight:600}
 .wrongs .g{font-size:13px;color:var(--no)}
 .copybox{width:100%;min-height:90px;font-size:14px}
+.settool{margin-top:14px}.settool h2{margin:0;font-size:17px}
+.mg-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding:2px}
+.mg-item{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}.mg-item input{width:18px;height:18px}
+.mg-more summary{cursor:pointer;margin-bottom:6px}
 .err{color:var(--no);font-size:14px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:10;max-width:calc(100% - 32px)}
 /* 구간·예문·자동 넘김 */
@@ -881,8 +885,76 @@ function vEdit(){
     h += V.askDel
       ? '<div class="box"><p>이 세트와 학습 기록을 지웁니다. 되돌릴 수 없습니다.' + (T.teacher && pset(set.id) ? ' 반에 배정한 것과 이 세트로 낸 테스트도 함께 빠집니다.' : '') + '</p><div class="row"><button type="button" class="btn no" data-act="del">지우기</button><button type="button" class="btn" data-act="no-del">그대로 두기</button></div></div>'
       : '<button type="button" class="link danger" data-act="ask-del">세트 삭제</button>';
+    if (!set.sample) h += vTools(set);
   }
   return h;
+}
+/* 세트 나누기·합치기 (학습 기록은 카드와 함께 옮겨진다) */
+function toolCands(set){
+  return S.sets.filter(function(s){ return s !== set && !s.cls && !s.virt && !s.sample && (s.st || '') === (set.st || ''); });
+}
+function vTools(set){
+  var u = set.st === 's' ? '문장' : '단어', n = set.cards.length, g = setGrp(set);
+  var h = '<div class="box settool"><h2>세트 나누기</h2>';
+  var opts = [5, 10, 15, 20, 25, 30, 40, 50].filter(function(k){ return k < n; });
+  if (opts.length){
+    h += '<p class="small muted">이 세트(' + n + u + ')를 앞에서부터 몇 개씩 끊어 새 세트 여러 개로 만들어요. 이름 뒤에 ①②③이 붙고, 외운 기록도 그대로 옮겨져요.</p>' +
+      '<div class="row"><select id="sp-n" aria-label="몇 개씩 나눌지">' + opts.map(function(k){ return '<option value="' + k + '"' + (k === 20 || (k === opts[opts.length - 1] && opts.indexOf(20) < 0) ? ' selected' : '') + '>' + k + '개씩 (' + Math.ceil(n / k) + '세트)</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn" data-act="split-go">나누기</button></div>';
+  } else h += '<p class="small muted">' + u + (set.st === 's' ? '이' : '가') + ' 5개 이하라 나눌 수 없어요.</p>';
+  var cands = toolCands(set);
+  h += '</div><div class="box settool"><h2>세트 합치기</h2>';
+  if (!cands.length) h += '<p class="small muted">합칠 수 있는 ' + (set.st === 's' ? '문장' : '단어') + ' 세트가 없어요.</p></div>';
+  else {
+    var same = cands.filter(function(s){ return setGrp(s) === g; }), other = cands.filter(function(s){ return setGrp(s) !== g; });
+    var box = function(s){ return '<label class="mg-item"><input type="checkbox" class="mg-c" value="' + esc(s.id) + '"> ' + esc(s.title) + ' <span class="small muted">(' + s.cards.length + ')</span></label>'; };
+    h += '<p class="small muted">고른 세트의 ' + u + (set.st === 's' ? '을' : '를') + ' 이 세트 뒤에 목록 순서대로 붙여요. 붙인 세트는 목록에서 빠져요(반에 배정된 세트는 그대로 남겨요).</p>' +
+      (same.length ? '<div class="mg-list">' + same.map(box).join('') + '</div>' : '') +
+      (other.length ? '<details class="mg-more"><summary class="small">다른 묶음의 세트 (' + other.length + ')</summary><div class="mg-list">' + other.map(box).join('') + '</div></details>' : '') +
+      '<div class="field"><label for="mg-title">합친 세트 이름</label><input type="text" id="mg-title" maxlength="80" value="' + esc(set.title) + '"></div>' +
+      (V.mgErr ? '<p class="err" role="alert">' + esc(V.mgErr) + '</p>' : '') +
+      '<button type="button" class="btn" data-act="merge-go">합치기</button></div>';
+  }
+  return h;
+}
+function splitSet(){
+  var set = S.sets.find(function(s){ return s.id === V.id; }), per = +(($('#sp-n') || {}).value) || 0;
+  if (!set || per < 1 || set.cards.length <= per) return;
+  var marks = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳', parts = [], keep = T.teacher && pset(set.id);
+  for (var k = 0; k * per < set.cards.length; k++){
+    var p = { id:newId(), title:(set.title + ' ' + (marks.charAt(k) || '(' + (k + 1) + ')')).slice(0, 80), cards:set.cards.slice(k * per, (k + 1) * per).map(function(c){ return JSON.parse(JSON.stringify(c)); }), createdAt:(set.createdAt || Date.now()) - k / 100, updatedAt:0 };
+    if (set.st) p.st = set.st;
+    if (set.grp) p.grp = set.grp;
+    parts.push(p);
+  }
+  var i = S.sets.indexOf(set);
+  S.sets.splice.apply(S.sets, [keep ? i + 1 : i, keep ? 0 : 1].concat(parts));
+  if (!keep && cloud.db && cloud.state !== 'off'){ try { ref(set.id).delete().catch(function(){}); } catch (e) {} }
+  parts.forEach(touch);
+  if (T.teacher) markDirty();
+  toast('세트 ' + parts.length + '개로 나눴습니다' + (keep ? ' (반에 배정된 원래 세트는 남겨 뒀어요)' : ''));
+  go({ name:'home' });
+}
+function mergeSets(){
+  var set = S.sets.find(function(s){ return s.id === V.id; }); if (!set) return;
+  var ids = Array.prototype.map.call(document.querySelectorAll('.mg-c:checked'), function(x){ return x.value; });
+  var title = (($('#mg-title') || {}).value || '').trim().slice(0, 80);
+  if (!ids.length){ V.mgErr = '붙일 세트를 하나 이상 골라 주세요.'; render(); return; }
+  if (!title){ V.mgErr = '합친 세트 이름을 적어 주세요.'; render(); return; }
+  var picked = S.sets.filter(function(s){ return ids.indexOf(s.id) >= 0; }), kept = 0;
+  picked.forEach(function(s){ set.cards = set.cards.concat(s.cards.map(function(c){ return JSON.parse(JSON.stringify(c)); })); });
+  if (!set.grp && setGrp(set)) set.grp = setGrp(set);   /* 이름을 바꿔도 원래 묶음에 남게 */
+  set.title = title; set.sec = 0;
+  picked.forEach(function(s){
+    if (T.teacher && pset(s.id)){ kept++; return; }
+    S.sets = S.sets.filter(function(x){ return x !== s; });
+    if (cloud.db && cloud.state !== 'off'){ try { ref(s.id).delete().catch(function(){}); } catch (e) {} }
+  });
+  V.mgErr = '';
+  touch(set);
+  if (T.teacher){ if (pset(set.id)) pubCopy(set); markDirty(); }
+  toast('세트 ' + (picked.length + 1) + '개를 합쳤습니다' + (kept ? ' (반에 배정된 ' + kept + '개는 남겨 뒀어요)' : ''));
+  go({ name:'set', id:set.id });
 }
 function countLabel(r, st){
   var u = st === 's' ? '문장' : '단어';
@@ -912,6 +984,7 @@ function saveEdit(){
     if (!many.length){ V.err = '"# 세트 이름" 줄 아래에 단어를 한 줄에 하나씩 적어 주세요.'; render(); return; }
     S.sets = many.concat(S.sets);
     many.forEach(touch);
+    if (T.teacher) markDirty();   /* 새 세트도 올려야 서버(내 세트 목록)에 남는다 */
     toast('세트 ' + many.length + '개를 만들었습니다');
     go({ name:'home' });
     return;
@@ -942,6 +1015,7 @@ function saveEdit(){
       }
       S.sets = made.concat(S.sets);
       made.forEach(touch);
+      if (T.teacher) markDirty();
       toast('세트 ' + made.length + '개를 만들었습니다');
       go({ name:'home' });
       return;
@@ -949,6 +1023,7 @@ function saveEdit(){
     set = { id:newId(), title:title, cards:r.cards, createdAt:Date.now(), updatedAt:0 };
     if (st === 's') set.st = 's';
     putGrp(set); S.sets.unshift(set);
+    if (T.teacher) markDirty();
   }
   touch(set);
   if (T.teacher && pset(set.id)){ pubCopy(set); markDirty(); }
@@ -962,8 +1037,9 @@ function delSet(){
   if (cloud.db && cloud.state !== 'off'){ try { ref(id).delete().catch(function(){}); } catch (e) {} }
   if (T.teacher && pset(id)){
     P.classes.forEach(function(c){ c.sets = c.sets.filter(function(x){ return x !== id; }); });
-    dropUnused(); markDirty();
+    dropUnused();
   }
+  if (T.teacher && set && !set.sample) markDirty();   /* 지운 것도 올려야 서버에서 사라진다 */
   go({ name:'home' });
 }
 
@@ -1838,6 +1914,8 @@ function act(name, el){
     case 'ask-del': V.askDel = true; V.title = $('#ed-title').value; V.text = $('#ed-body').value; V.grp = $('#ed-grp').value; render(); break;
     case 'no-del': V.askDel = false; render(); break;
     case 'del': delSet(); break;
+    case 'split-go': splitSet(); break;
+    case 'merge-go': mergeSets(); break;
     case 'pref': S.prefs[el.dataset.k] = el.dataset.v; saveLocal(); render(); break;
     case 'sec': set = curSet(); if (set){ set.sec = +el.dataset.v || 0; saveLocal(); render(); } break;
     case 'export': set = curSet(); copyText(set.cards.map(cardLine).join('\n'), '목록을 복사했습니다'); break;
