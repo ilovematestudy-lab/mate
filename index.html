@@ -145,6 +145,9 @@ a.row:hover b{color:var(--blue)}
 .mcat li{list-style:none;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--text);line-height:1.5}
 .mcat li:first-child{border-top:0}
 .mcat ul{margin:0;padding:0}
+.vcount{position:fixed;left:14px;bottom:14px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;color:var(--text);box-shadow:0 10px 30px rgba(20,40,120,.12)}
+.vcount b{color:var(--blue);font-size:17px}
+.vcount small{display:block;font-size:12.5px;color:var(--sub)}
 @media(max-width:920px){.mcat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.mcat{grid-template-columns:1fr}}
 
@@ -744,6 +747,38 @@ $("#form").addEventListener("submit", async e => {
   var s = document.createElement('script');
   s.src = APP + '?api=board&callback=mateBoardTopics&t=' + Date.now();
   document.body.appendChild(s);
+})();
+/* 방문자 세기: 한 기기 하루 한 번만 보냄. 주소 뒤에 ?me 를 붙여 한 번 열면 그 기기는 세지 않고, 오늘 방문자 수를 보여 줌 */
+(function () {
+  var API = window.SITE && SITE.신청주소;
+  if (!API || API.indexOf('script.google.com') < 0) return;
+  var ls; try { ls = window.localStorage; } catch (e) { return; }
+  if (!ls) return;
+  var q = location.search;
+  if (/[?&]me(=|&|$)/.test(q)) ls.setItem('mate_me', '1');
+  if (/[?&]notme(=|&|$)/.test(q)) ls.removeItem('mate_me');
+  if (ls.getItem('mate_me') === '1') {
+    window.mateVisits = function (o) {
+      if (!o || !o.ok) return;
+      var b = document.createElement('div');
+      b.className = 'vcount';
+      b.innerHTML = '오늘 방문 <b>' + o.today + '</b>명 · 어제 ' + o.yesterday + '명<small>이 기기는 세지 않아요</small>';
+      document.body.appendChild(b);
+    };
+    var s = document.createElement('script');
+    s.src = API + '?c=1&callback=mateVisits&t=' + Date.now();
+    document.body.appendChild(s);
+    return;
+  }
+  var d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  if (ls.getItem('mate_vday') === day) return;
+  var id = ls.getItem('mate_vid');
+  if (!id) { id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.setItem('mate_vid', id); }
+  var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+  if (ref === location.hostname) ref = '';
+  var dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '휴대폰' : '컴퓨터';
+  fetch(API + '?v=1&id=' + encodeURIComponent(id) + '&r=' + encodeURIComponent(ref || '바로') + '&d=' + encodeURIComponent(dev), { mode: 'no-cors' })
+    .then(function () { ls.setItem('mate_vday', day); }).catch(function () {});
 })();
 </script>
 </body>
