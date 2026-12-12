@@ -73,6 +73,15 @@ h1 em{font-style:normal;color:var(--blue)}
 .hc-br em{grid-column:2;grid-row:1/3;font-style:normal;font-size:19px;font-weight:850;color:var(--blue);letter-spacing:-.01em}
 .hc-foot{display:flex;gap:8px;flex-wrap:wrap;padding:16px 30px 22px;border-top:1px solid var(--line);background:var(--blue-ll)}
 
+/* 익명 게시판 (공지 위) */
+.bdcard{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:var(--blue);color:#fff;border-radius:22px;padding:30px 36px;box-shadow:0 24px 50px rgba(20,40,120,.14)}
+.bdcard small{font-size:13px;font-weight:700;color:#c9d6ff}
+.bdcard b{display:block;font-size:26px;font-weight:850;letter-spacing:-.02em;line-height:1.3;margin:6px 0 8px}
+.bdcard p{font-size:14.5px;color:#dbe3ff}
+.bdcard span{font-size:15px;font-weight:800;background:#fff;color:var(--blue-d);border-radius:999px;padding:12px 20px;white-space:nowrap}
+.bdcard:hover span{background:var(--blue-l)}
+@media (max-width:720px){.bdcard{grid-template-columns:1fr;padding:24px 22px}.bdcard b{font-size:21px}.bdcard span{justify-self:start}}
+
 /* 공지 */
 .notice{padding:44px 0 0}
 .nbox{display:grid;grid-template-columns:180px 1fr;gap:24px;padding:26px 30px;align-items:start}
@@ -254,6 +263,7 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
   <div class="wrap hd">
     <a class="logo" href="#top"><span class="m">Mate<i>.</i></span><small>메이트영수 학원</small></a>
     <nav>
+      <a href="#board">익명 게시판</a>
       <a href="#notice">공지사항</a>
       <a href="#classes" class="cls-only" hidden>반 소개</a>
       <a href="#diag">무료 진단 테스트</a>
@@ -299,6 +309,19 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
     </aside>
   </div>
 </div>
+
+<section class="notice bdsec" id="board">
+  <div class="wrap">
+    <a class="bdcard" href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?go=board">
+      <div>
+        <small>재원생 익명 게시판</small>
+        <b>선생님이 올린 주제에<br>별명으로 이야기를 남겨 주세요</b>
+        <p>시험 후기, 듣고 싶은 강좌, 학원에 바라는 점까지. 모두에게 보이기와 선생님만 보기 중에서 골라 쓸 수 있어요.</p>
+      </div>
+      <span>게시판 들어가기 →</span>
+    </a>
+  </div>
+</section>
 
 <section class="notice" id="notice">
   <div class="wrap">
