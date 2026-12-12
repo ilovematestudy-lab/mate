@@ -139,6 +139,14 @@ a.row:hover b{color:var(--blue)}
 .mitem small{font-size:12.5px;color:var(--blue);font-weight:700}
 .mitem b{display:block;font-size:17.5px;font-weight:800}
 .mitem p{font-size:14px;color:var(--sub)}
+.mcat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.mcat>div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 22px 14px}
+.mcat h3{font-size:16px;font-weight:800;color:var(--blue);margin:0 0 6px}
+.mcat li{list-style:none;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--text);line-height:1.5}
+.mcat li:first-child{border-top:0}
+.mcat ul{margin:0;padding:0}
+@media(max-width:920px){.mcat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.mcat{grid-template-columns:1fr}}
 
 /* 재원생 공간 */
 .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -402,6 +410,32 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
         <div class="mitem"><small>매주 한 권</small><b>메이트영어 주간지</b><p>오답률 높은 기출 문제로 매주 꾸준히.</p></div>
         <div class="mitem"><small>기초 다지기</small><b>구문 · 어법 학습지</b><p>본책 · 워크북 · 해설로 이어지는 자체 교재.</p></div>
       </div>
+    </div>
+    <div class="mcat">
+      <div><h3>학교별 내신</h3><ul>
+        <li>남부고 · 양산고 · 양산여고 동형 시험 1~3회</li>
+        <li>중앙중 · 범어중 · 양산여중 기말 대비</li>
+        <li>교과서 본문 한문장 · 분석지 · 워크북</li>
+        <li>시험 범위 모의고사 서술형 주요 문장</li>
+      </ul></div>
+      <div><h3>자체 교재</h3><ul>
+        <li>메이트영어 주간지 고1 · 1~6권</li>
+        <li>구문 학습지 1~20과 (본책 · 워크북 · 해설)</li>
+        <li>어법 학습지 1~9과 + 과별 단어 시험</li>
+        <li>학평 기출 단어 · 문장 암기 세트</li>
+      </ul></div>
+      <div><h3>모의고사 · 수능</h3><ul>
+        <li>3개년 기출 구문 고1 · 고2 · 고3 각 160문장</li>
+        <li>회차별 핵심 문장 · 기출 모음집</li>
+        <li>겨울방학 구문 · 모의고사 일정표</li>
+        <li>고3 내신 · 수능 2회독 수업</li>
+      </ul></div>
+      <div><h3>온라인</h3><ul>
+        <li>모의고사 자동 채점 (학원앱)</li>
+        <li>단어 · 문장 암기장과 반별 테스트</li>
+        <li>수학 풀이 도우미</li>
+        <li>재원생 익명 게시판</li>
+      </ul></div>
     </div>
   </div>
 </section>
