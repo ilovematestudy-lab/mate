@@ -82,8 +82,17 @@ h1 em{font-style:normal;color:var(--blue)}
 .bdgo:hover{background:var(--blue-l)}
 .bdtopics{background:#fff;color:var(--ink);border-radius:18px;padding:20px 24px 14px}
 .bdtopics h3{font-size:16px;font-weight:800;color:var(--blue);margin-bottom:4px}
-.bdt{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line);font-size:15.5px}
-.bdt:first-child{border-top:0}
+.bdw{border-top:1px solid var(--line)}
+.bdw:first-child{border-top:0}
+.bdt{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 0;font:inherit;font-size:15.5px;color:inherit;text-align:left;background:none;border:0;cursor:pointer}
+.bdc{padding:2px 0 12px}
+.bdm{background:var(--blue-ll);border-radius:12px;padding:10px 14px;margin-top:8px;font-size:14.5px;line-height:1.6}
+.bdm>div:first-child{font-size:12.5px;color:#7c8494;margin-bottom:2px}
+.bdm>div:first-child b{color:var(--ink);font-weight:700;margin-right:6px}
+.bdm p{white-space:pre-wrap;word-break:break-word}
+.bdr{margin-top:8px;padding:8px 12px;border-left:3px solid var(--blue);background:#fff;border-radius:0 8px 8px 0;font-size:14px}
+.bdr b{display:block;font-size:12px;color:var(--blue)}
+.bde{font-size:13.5px;color:#7c8494;padding:6px 0 0}
 .bdt b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bdt:hover b{color:var(--blue)}
 .bdt em{font-style:normal;font-size:13px;color:#7c8494;white-space:nowrap}
@@ -331,7 +340,7 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
       <div class="bdtopics" id="bdTopics" hidden>
         <h3>지금 이야기 중인 주제</h3>
         <div id="bdList"></div>
-        <p class="bdnote">누구나 볼 수 있어요 · 글은 재원생이 로그인한 뒤 쓸 수 있어요</p>
+        <p class="bdnote">누구나 주제와 공개 댓글을 읽을 수 있어요 · 글은 재원생만 로그인한 뒤 쓸 수 있어요</p>
       </div>
     </div>
   </div>
@@ -667,7 +676,7 @@ $("#form").addEventListener("submit", async e => {
 });
 </script>
 <script>
-/* 익명 게시판 주제 목록 (로그인 없이 보이는 것: 주제 제목·대상·날짜·댓글 수만) */
+/* 익명 게시판 읽기 (로그인 없이: 주제 + 모두 공개 댓글의 별명·내용·선생님 답글) */
 (function () {
   var APP = 'https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec';
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -679,10 +688,23 @@ $("#form").addEventListener("submit", async e => {
   window.mateBoardTopics = function (d) {
     var list = (d && d.topics) || [];
     if (!list.length) return;
-    document.getElementById('bdList').innerHTML = list.map(function (t) {
-      return '<a class="bdt" href="' + APP + '?go=board"><span class="badge' + (who(t.target) === '전체' ? '' : ' g') + '">' + esc(who(t.target)) + '</span>' +
-        '<b>' + esc(t.text) + '</b><em>' + esc(String(t.date).slice(5).replace('-', '.')) + ' · 댓글 <i>' + (t.count || 0) + '</i></em></a>';
+    var box = document.getElementById('bdList');
+    box.innerHTML = list.map(function (t, k) {
+      var cs = t.comments || [];
+      var body = cs.length ? cs.map(function (c) {
+        return '<div class="bdm"><div><b>' + esc(c.nick) + '</b>' + esc(String(c.date).replace('-', '.')) + '</div><p>' + esc(c.text) + '</p>' +
+          (c.reply ? '<div class="bdr"><b>선생님 답글</b>' + esc(c.reply) + '</div>' : '') + '</div>';
+      }).join('') : '<div class="bde">아직 공개된 댓글이 없어요.</div>';
+      return '<div class="bdw"><button class="bdt" type="button" aria-expanded="' + (k === 0) + '"><span class="badge' + (who(t.target) === '전체' ? '' : ' g') + '">' + esc(who(t.target)) + '</span>' +
+        '<b>' + esc(t.text) + '</b><em>' + esc(String(t.date).slice(5).replace('-', '.')) + ' · 댓글 <i>' + (t.count || 0) + '</i> ' + (k === 0 ? '▲' : '▼') + '</em></button>' +
+        '<div class="bdc"' + (k === 0 ? '' : ' hidden') + '>' + body + '</div></div>';
     }).join('');
+    box.onclick = function (ev) {
+      var b = ev.target.closest('.bdt'); if (!b) return;
+      var c = b.nextElementSibling, open = c.hidden;
+      c.hidden = !open; b.setAttribute('aria-expanded', open);
+      var em = b.querySelector('em'); em.lastChild.nodeValue = open ? ' ▲' : ' ▼';
+    };
     document.getElementById('bdTopics').hidden = false;
   };
   var s = document.createElement('script');
