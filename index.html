@@ -617,7 +617,7 @@ $("#addr").innerHTML = "양산 초 · 중 · 고 영어 · 수학<br>" + S.지�
 $("#survey").href = S.설문주소;
 
 // 공지: 링크가 있으면 눌러서 바로 열림
-$("#noticeList").innerHTML = S.공지.slice(0, 3).map(n => {
+$("#noticeList").innerHTML = S.공지.slice(0, 5).map(n => {
   const inner = `<span class="badge${n.필독 ? "" : " g"}">${n.필독 ? "필독" : "안내"}</span><b>${esc(n.제목)}${n.링크 ? "<i>바로 가기 →</i>" : ""}</b><time>${esc(n.날짜)}</time>`;
   return n.링크 ? `<a class="row" href="${esc(n.링크)}"${/^https?:/.test(n.링크) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div class="row">${inner}</div>`;
 }).join("");
