@@ -385,7 +385,7 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
       <a href="#branches"><b>오시는 길 · 전화</b><span>남부동점 · 석산점</span><em>→</em></a>
       <a href="./app/?go=report"><b>내 성적표 리포트<i>재원생</i></b><span>푼 시험 점수와 틀린 문제를 한눈에</span><em>→</em></a>
       <a href="./app/?go=lib"><b>재원생 자료실<i>재원생</i></b><span>학교 내신 자료 받아 가기</span><em>→</em></a>
-      <a href="./app/"><b>문제 풀기<i>재원생</i></b><span>모의고사 · 동형 시험 자동 채점</span><em>→</em></a>
+      <a href="./app/"><b>문제 풀기<i>재원생</i></b><span>모의고사 · 워크북 · 천일문 영작 자동 채점</span><em>→</em></a>
       <a href="./vocab/"><b>단어 암기장<i>재원생</i></b><span>반에 배정된 단어 외우고 테스트</span><em>→</em></a>
       <a href="./math/"><b>수학 풀이 도우미<i>재원생</i></b><span>모르는 문제를 사진으로 올리면 힌트 · 풀이</span><em>→</em></a>
       <a href="./app/?go=board"><b>익명 게시판<i>재원생</i></b><span>학원에 바라는 점 · 선생님께 하고 싶은 말</span><em>→</em></a>
@@ -619,7 +619,7 @@ $("#survey").href = S.설문주소;
 // 공지: 링크가 있으면 눌러서 바로 열림
 $("#noticeList").innerHTML = S.공지.slice(0, 3).map(n => {
   const inner = `<span class="badge${n.필독 ? "" : " g"}">${n.필독 ? "필독" : "안내"}</span><b>${esc(n.제목)}${n.링크 ? "<i>바로 가기 →</i>" : ""}</b><time>${esc(n.날짜)}</time>`;
-  return n.링크 ? `<a class="row" href="${esc(n.링크)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="row">${inner}</div>`;
+  return n.링크 ? `<a class="row" href="${esc(n.링크)}"${/^https?:/.test(n.링크) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div class="row">${inner}</div>`;
 }).join("");
 
 $("#faqList").innerHTML = S.묻는질문.map(q =>
