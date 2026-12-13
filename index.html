@@ -383,12 +383,12 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
       <a href="#materials"><b>수업 자료</b><span>학교별 동형 시험 · 자체 교재</span><em>→</em></a>
       <a href="#go3"><b>고3 영어 4개 반</b><span>겨울방학 개강 · 수준별 편성</span><em>→</em></a>
       <a href="#branches"><b>오시는 길 · 전화</b><span>남부동점 · 석산점</span><em>→</em></a>
-      <a href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?go=report"><b>내 성적표 리포트<i>재원생</i></b><span>푼 시험 점수와 틀린 문제를 한눈에</span><em>→</em></a>
-      <a href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?go=lib"><b>재원생 자료실<i>재원생</i></b><span>학교 내신 자료 받아 가기</span><em>→</em></a>
-      <a href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec"><b>문제 풀기<i>재원생</i></b><span>모의고사 · 동형 시험 자동 채점</span><em>→</em></a>
+      <a href="./app/?go=report"><b>내 성적표 리포트<i>재원생</i></b><span>푼 시험 점수와 틀린 문제를 한눈에</span><em>→</em></a>
+      <a href="./app/?go=lib"><b>재원생 자료실<i>재원생</i></b><span>학교 내신 자료 받아 가기</span><em>→</em></a>
+      <a href="./app/"><b>문제 풀기<i>재원생</i></b><span>모의고사 · 동형 시험 자동 채점</span><em>→</em></a>
       <a href="./vocab/"><b>단어 암기장<i>재원생</i></b><span>반에 배정된 단어 외우고 테스트</span><em>→</em></a>
       <a href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?p=math"><b>수학 풀이 도우미<i>재원생</i></b><span>모르는 문제를 사진으로 올리면 힌트 · 풀이</span><em>→</em></a>
-      <a href="https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?go=board"><b>익명 게시판<i>재원생</i></b><span>학원에 바라는 점 · 선생님께 하고 싶은 말</span><em>→</em></a>
+      <a href="./app/?go=board"><b>익명 게시판<i>재원생</i></b><span>학원에 바라는 점 · 선생님께 하고 싶은 말</span><em>→</em></a>
     </div>
     <p class="stnote">재원생 메뉴는 이름과 비밀번호로 들어가요. 방법은 수업 시간에 선생님이 안내해 드려요.</p>
     <div class="bdtopics" id="bdTopics" hidden>
@@ -739,9 +739,8 @@ $("#form").addEventListener("submit", async e => {
     };
     document.getElementById('bdTopics').hidden = false;
   };
-  var s = document.createElement('script');
-  s.src = APP + '?api=board&callback=mateBoardTopics&t=' + Date.now();
-  document.body.appendChild(s);
+  // 구글 로그인 정보 없이 받아요(만 14세 미만 계정이 로그인된 폰에서도 보이게)
+  fetch(APP + '?api=board&t=' + Date.now(), { credentials: 'omit' }).then(function (r) { return r.json(); }).then(window.mateBoardTopics).catch(function () {});
 })();
 /* 방문자 세기: 한 기기 하루 한 번만 보냄. 주소 뒤에 ?me 를 붙여 한 번 열면 그 기기는 세지 않고, 오늘 방문자 수를 보여 줌 */
 (function () {
