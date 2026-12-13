@@ -36,6 +36,14 @@ function mateAppHead() {
    ['meta', { name: 'apple-mobile-web-app-title', content: '메이트' }]].forEach(function (x) {
     var el = document.createElement(x[0]); for (var k in x[1]) el.setAttribute(k, x[1][k]); h.appendChild(el);
   });
+  // 첫 화면의 '‹ 홈페이지' 작은 글씨를 큰 '홈으로 가기' 단추로 보여요.
+  var st = document.createElement('style');
+  st.textContent = 'a.back[target="_top"]{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;'
+    + 'background:#fff;border:1.5px solid #14275a;border-radius:14px;padding:15px 16px;margin:0 0 18px;text-decoration:none;font-size:0;color:#14275a}'
+    + 'a.back[target="_top"]::before{content:"\\2302";font-size:22px;line-height:1}'
+    + 'a.back[target="_top"]::after{content:"\\D648\\C73C\\B85C  \\AC00\\AE30";font-size:18px;font-weight:800;letter-spacing:-.2px}'
+    + 'a.back[target="_top"]:active{background:#eef2fd}';
+  h.appendChild(st);
 }
 
 function mateInstallBar() {
