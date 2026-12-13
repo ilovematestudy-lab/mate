@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메이트 영어 자료실</title>
+</head>
+<body style="margin:0;font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;color:#6b7684;text-align:center;padding:90px 20px;font-size:16px">
+<b style="color:#14275a;font-size:24px">Mate<span style="color:#2f55e0">.</span></b><br><br>
+<span id="msg">학원앱을 불러오고 있어요…</span>
+<script>
+/* 메이트 학원앱 학생 화면 — 화면 코드는 학원앱(Apps Script)의 Index.html 한 곳에만 있어요.
+   구글 로그인 정보를 보내지 않고 받아 와서, 만 14세 미만 구글 계정이 로그인된 폰에서도 열려요. */
+fetch('https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?raw=index', { credentials: 'omit' })
+  .then(function (r) { return r.text(); })
+  .then(function (t) {
+    if (t.indexOf('<html') < 0) throw new Error('bad');
+    document.open(); document.write(t); document.close();
+  })
+  .catch(function () { document.getElementById('msg').textContent = '연결이 잘 안 돼요. 잠시 후 새로고침해 주세요.'; });
+</script>
+</body>
+</html>
