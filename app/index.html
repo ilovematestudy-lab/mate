@@ -2,20 +2,97 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>메이트 영어 자료실</title>
+<link rel="manifest" href="/mate/app.webmanifest">
+<link rel="icon" href="/mate/icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/mate/icons/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="메이트">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body style="margin:0;font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;color:#6b7684;text-align:center;padding:90px 20px;font-size:16px">
 <b style="color:#14275a;font-size:24px">Mate<span style="color:#2f55e0">.</span></b><br><br>
 <span id="msg">학원앱을 불러오고 있어요…</span>
 <script>
 /* 메이트 학원앱 학생 화면 — 화면 코드는 학원앱(Apps Script)의 Index.html 한 곳에만 있어요.
-   구글 로그인 정보를 보내지 않고 받아 와서, 만 14세 미만 구글 계정이 로그인된 폰에서도 열려요. */
+   구글 로그인 정보를 보내지 않고 받아 와서, 만 14세 미만 구글 계정이 로그인된 폰에서도 열려요.
+   홈 화면 앱: 앱 설정(/mate/app.webmanifest) · 서비스 워커(/mate/sw.js) · 아이콘(/mate/icons/) + 아래 설치 안내 띠. */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/mate/sw.js', { scope: '/mate/' }).catch(function () {});
+window.__bip = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; });
+
+function mateAppHead() {
+  // 학원앱 화면으로 바꾼 뒤에도 앱 설정 · 아이콘이 머리에 있게 다시 넣어요.
+  var h = document.head || document.getElementsByTagName('head')[0]; if (!h) return;
+  [['link', { rel: 'manifest', href: '/mate/app.webmanifest' }],
+   ['link', { rel: 'icon', href: '/mate/icons/icon-32.png', sizes: '32x32' }],
+   ['link', { rel: 'apple-touch-icon', href: '/mate/icons/icon-180.png' }],
+   ['meta', { name: 'theme-color', content: '#ffffff' }],
+   ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
+   ['meta', { name: 'mobile-web-app-capable', content: 'yes' }],
+   ['meta', { name: 'apple-mobile-web-app-title', content: '메이트' }]].forEach(function (x) {
+    var el = document.createElement(x[0]); for (var k in x[1]) el.setAttribute(k, x[1][k]); h.appendChild(el);
+  });
+}
+
+function mateInstallBar() {
+  // 설치 안내 띠: 이미 앱으로 열었거나 '닫기'를 누른 폰에는 안 보여요.
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  try { if (standalone || localStorage.getItem('mate_inst_x')) return; } catch (e) { if (standalone) return; }
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var kakao = /KAKAOTALK/i.test(ua), inApp = kakao || /NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  var mobile = ios || /Android/i.test(ua);
+  if (!mobile) return;
+
+  var bar = document.createElement('div');
+  bar.id = 'mateInst';
+  bar.setAttribute('style', 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;'
+    + 'background:#14275a;color:#fff;border-radius:14px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px;'
+    + 'font:15px/1.45 Pretendard,-apple-system,"Malgun Gothic",sans-serif;text-align:left;box-shadow:0 6px 24px rgba(15,21,36,.25)');
+  var txt = document.createElement('div'); txt.style.flex = '1';
+  var btn = null;
+  if (inApp) {
+    txt.innerHTML = '<b>앱으로 설치하려면</b><br>' + (ios ? '오른쪽 아래 ⋯ 또는 공유 → <b>Safari로 열기</b> 뒤 설치해요.'
+      : '오른쪽 위 ⋮ → <b>다른 브라우저로 열기</b>(크롬 · 삼성 인터넷) 뒤 설치해요.');
+  } else if (ios) {
+    txt.innerHTML = '<b>홈 화면에 앱으로 설치</b><br>아래 공유 버튼 <span style="display:inline-block;border:1.5px solid #fff;border-radius:4px;padding:0 4px;font-size:12px">↑</span> → <b>홈 화면에 추가</b>를 눌러요.';
+  } else {
+    txt.innerHTML = '<b>메이트 학원앱 설치</b><br>홈 화면에 아이콘을 만들어 앱처럼 써요.';
+    btn = document.createElement('button');
+    btn.textContent = '설치';
+    btn.setAttribute('style', 'border:0;border-radius:10px;background:#2f55e0;color:#fff;font:700 15px Pretendard,-apple-system,sans-serif;padding:9px 16px');
+    btn.onclick = function () {
+      if (window.__bip) {
+        window.__bip.prompt();
+        window.__bip.userChoice.then(function (c) { if (c.outcome === 'accepted') bar.remove(); });
+        window.__bip = null;
+      } else {
+        txt.innerHTML = '<b>메이트 학원앱 설치</b><br>오른쪽 위 ⋮ → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.';
+        btn.remove();
+      }
+    };
+  }
+  var x = document.createElement('button');
+  x.textContent = '×'; x.setAttribute('aria-label', '닫기');
+  x.setAttribute('style', 'border:0;background:none;color:#c9d2ea;font-size:22px;line-height:1;padding:4px 6px');
+  x.onclick = function () { try { localStorage.setItem('mate_inst_x', '1'); } catch (e) {} bar.remove(); };
+  bar.appendChild(txt); if (btn) bar.appendChild(btn); bar.appendChild(x);
+  document.body.appendChild(bar);
+}
+
 fetch('https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?raw=index', { credentials: 'omit' })
   .then(function (r) { return r.text(); })
   .then(function (t) {
     if (t.indexOf('<html') < 0) throw new Error('bad');
     document.open(); document.write(t); document.close();
+    mateAppHead();
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; });
+    window.addEventListener('appinstalled', function () { var b = document.getElementById('mateInst'); if (b) b.remove(); });
+    setTimeout(mateInstallBar, 1200);
   })
   .catch(function () { document.getElementById('msg').textContent = '연결이 잘 안 돼요. 잠시 후 새로고침해 주세요.'; });
 </script>
