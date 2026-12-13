@@ -49,6 +49,7 @@ function mateAppHead() {
 function mateInstallBar() {
   // 설치 안내 띠: 이미 앱으로 열었거나 '닫기'를 누른 폰에는 안 보여요.
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  if (/[?&]r=/.test(location.search)) return;   // 학부모 주간 리포트 주소에는 설치 안내를 띄우지 않아요
   try { if (standalone || localStorage.getItem('mate_inst_x')) return; } catch (e) { if (standalone) return; }
   var ua = navigator.userAgent;
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
