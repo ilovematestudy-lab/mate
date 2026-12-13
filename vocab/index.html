@@ -1336,9 +1336,28 @@ function hookUrl(){
 function submitLink(label, cls){
   var h = hookUrl(), rep = h ? makeReport() : '';
   if (!rep) return '';
-  return '<a class="btn nf ' + cls + '" href="' + esc(h + '?mt=' + rep.slice(rep.lastIndexOf('#MT1:') + 5)) + '" target="_blank" rel="noopener">' + label + '</a>' +
-    '<p class="small muted">새 창에 "제출됐어요"가 보이면 끝입니다. 이름과 점수가 선생님의 구글 시트에 기록됩니다.</p>';
+  return '<a class="btn nf ' + cls + '" data-mt="1" href="' + esc(h + '?mt=' + rep.slice(rep.lastIndexOf('#MT1:') + 5)) + '" target="_blank" rel="noopener">' + label + '</a>' +
+    '<p class="small muted">누르고 "제출됐어요"가 보이면 끝입니다. 이름과 점수가 선생님의 구글 시트에 기록됩니다.</p>';
 }
+/* 제출은 새 창 없이 이 페이지 안에서 보내요(구글 로그인 정보 없이 → 만 14세 미만 계정 폰에서도 됨).
+   연결이 안 되면 예전처럼 새 창으로 열어요. */
+document.addEventListener('click', function(ev){
+  var a = ev.target && ev.target.closest ? ev.target.closest('a[data-mt]') : null;
+  if (!a || !window.fetch) return;
+  ev.preventDefault();
+  if (a.getAttribute('data-busy')) return;
+  var href = a.getAttribute('href'), i = href.indexOf('?mt='), p = a.nextElementSibling, label = a.textContent;
+  var say = function(t){ if (p && p.tagName === 'P') p.textContent = t; };
+  a.setAttribute('data-busy', '1'); a.textContent = '보내는 중…';
+  fetch(href.slice(0, i), { method:'POST', credentials:'omit', redirect:'follow', body:JSON.stringify({ fn:'vocabSubmit', args:[href.slice(i + 4)] }) })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      a.removeAttribute('data-busy');
+      if (j && j.ok) { a.textContent = '제출됐어요 ✓'; say('선생님의 구글 시트에 기록됐어요. 다시 눌러도 한 줄이 더 들어갈 뿐 괜찮아요.'); }
+      else { a.textContent = label; say((j && (j.err || j.code)) || '제출하지 못했어요. 다시 눌러 주세요.'); }
+    })
+    .catch(function(){ a.removeAttribute('data-busy'); a.textContent = label; window.open(href, '_blank', 'noopener'); });
+});
 function sheetId(){
   var s = String(S.sheet || '').trim(), m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/);
   return m ? m[1] : /^[A-Za-z0-9_-]{20,}$/.test(s) ? s : '';
