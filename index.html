@@ -770,6 +770,12 @@ $("#form").addEventListener("submit", async e => {
   if (!id) { id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.setItem('mate_vid', id); }
   var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
   if (ref === location.hostname) ref = '';
+  /* 링크 꼬리표: 주소 끝 ?from=blog · ?from=kakao 등이 있으면 그걸 '들어온 곳'으로 적음 */
+  var tag = (q.match(/[?&]from=([^&#]*)/) || [])[1];
+  if (tag) {
+    try { tag = decodeURIComponent(tag); } catch (e) {}
+    ref = { blog: '블로그', kakao: '카톡', place: '네이버 플레이스', insta: '인스타그램', qr: 'QR 코드' }[tag] || tag;
+  }
   var dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '휴대폰' : '컴퓨터';
   fetch(API + '?v=1&id=' + encodeURIComponent(id) + '&r=' + encodeURIComponent(ref || '바로') + '&d=' + encodeURIComponent(dev), { mode: 'no-cors' })
     .then(function () { ls.setItem('mate_vday', day); }).catch(function () {});
