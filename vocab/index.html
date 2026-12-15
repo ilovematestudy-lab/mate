@@ -728,7 +728,7 @@ function joinBox(){
     var ms = P.classes.filter(function(c){ return rosterOf(c).indexOf(V.jv) >= 0; }), list = ms.length ? ms : P.classes;
     return '<form data-form="join2" class="box" novalidate><h2>반 고르기</h2>' +
       '<p>' + esc(V.jv) + ' 학생, 들어갈 반을 골라 주세요.</p><div class="fields">' +
-      '<div class="field"><label for="jn-class">반</label><select id="jn-class">' + list.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field"><label for="jn-class">반</label><select id="jn-class">' + list.map(function(c){ return '<option value="' + esc(c.id) + '"' + (c.id === V.jc ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('')   /* 고르면 다시 그려지므로 고른 반을 남겨 둔다 */ + '</select></div></div>' +
       '<button type="submit" class="btn primary">들어가기</button> <button type="button" class="link" data-act="jreset">다른 이름으로</button></form>';
   }
   return '<form data-form="join" class="box" novalidate><h2>로그인</h2><div class="fields">' +
