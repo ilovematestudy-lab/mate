@@ -2237,7 +2237,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- 깃허브판: 선생님 아이디·학원앱 서버 ----------
    build_web.ps1이 '시작' 주석 바로 앞에 끼워 넣는다. Claude 페이지판(out\index.html)은 그대로 둔다.
-   학생: 이름·비밀번호로 들어오면 반을 고르지 않고 모든 반 세트를 반 이름별 묶음으로 본다(2026-12-15, 아래 '반 없이' 부분).
+   학생: 서버에서 모든 선생님의 반 목록을 받아 반·이름을 고르고 들어온다(계정 없음).
    선생님: 아이디·비밀번호로 들어와 자기 반만 보고, "학생에게 올리기"로 서버에 저장한다.
    선생님 계정은 학원앱 시트 "단어암기장_선생님" 탭에서 만든다. */
 var API = 'https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec';
@@ -2287,7 +2287,7 @@ readPage = function(){
     /* 선생님이 여럿이면 반 이름 옆에 선생님 이름 */
     var who = {};
     P.classes.forEach(function(c){ if (c.tn) who[c.tn] = true; });
-    if (Object.keys(who).length > 1) P.classes.forEach(function(c){ if (c.tn){ c.bn = c.name; c.name = c.name + ' · ' + c.tn; } });
+    if (Object.keys(who).length > 1) P.classes.forEach(function(c){ if (c.tn) c.name = c.name + ' · ' + c.tn; });
   }
   P.classes.forEach(function(c){ if (!Array.isArray(c.sets)) c.sets = []; if (!Array.isArray(c.tests)) c.tests = []; });
 };
@@ -2304,8 +2304,15 @@ function loadPub(){
     if (!d || !d.ok || T.teacher) return;
     lsSet(W_PUB, JSON.stringify({ classes:d.classes, sets:d.sets }));
     T.net = '';
-    if (S.me && S.me.c !== ALL) S.me.c = ALL;   /* 예전에 반을 골라 둔 기기도 반 없이 */
     readPage(); syncClassSets();
+    if (S.me && !myClass()){
+      /* 반이 없어졌거나, 잠깐 '반 없이'(12/15) 판으로 들어왔던 기기: 이름은 그대로 두고 반만 다시 고르게 */
+      var n0 = S.me.n, ms = P.classes.filter(function(c){ return rosterOf(c).indexOf(n0) >= 0; });
+      S.me = null;
+      if (n0 && P.classes.length && (ms.length === 1 || P.classes.length === 1)){ S.me = { c:(ms[0] || P.classes[0]).id, n:n0 }; syncClassSets(); }
+      else if (n0 && P.classes.length) V.jv = n0;
+      saveLocal();
+    }
     lateRender();
   }, function(){
     if (!lsGet(W_PUB)){ T.net = '반 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.'; lateRender(); }
@@ -2410,29 +2417,17 @@ function subCode(){
   var rep = makeReport(); if (!rep) return '';
   return rep.slice(rep.lastIndexOf('#MT1:') + 5);
 }
-/* 반 없이 들어온 학생은 반마다 한 건씩 보낸다(선생님 성적표가 반별로 모이게). tid가 있으면 그 테스트를 낸 반만 */
-function subCodes(tid){
-  var cl = myClass(); if (!cl) return [];
-  if (cl.id !== ALL){ var c = subCode(); return c ? [c] : []; }
-  return actCls(cl, tid).map(function(c){
-    FORCE_CL = c;
-    try { var rep = makeReportOne(); } finally { FORCE_CL = null; }
-    return rep ? rep.slice(rep.lastIndexOf('#MT1:') + 5) : '';
-  }).filter(Boolean);
-}
-function doSubmit(auto, tid){
-  if (T.sub && T.sub.state === 'busy') return;
-  var codes = subCodes(tid);
-  var redraw = function(){ if (V.name === 'home' || V.name === 'done') render(); };
-  if (!codes.length){ if (!auto){ T.sub = { state:'none', at:Date.now() }; redraw(); } return; }
-  T.sub = { state:'busy', auto:!!auto }; redraw();
-  /* 하나씩 차례로 보낸다 */
-  var ok = true, i = 0;
-  var next = function(){
-    if (i >= codes.length){ T.sub = { state:ok ? 'ok' : 'err', at:Date.now(), auto:!!auto, n:codes.length }; redraw(); return; }
-    apiPost({ a:'submit', code:codes[i++] }).then(function(r){ if (!(r && r.ok)) ok = false; next(); }, function(){ ok = false; next(); });
+function doSubmit(auto){
+  var code = subCode();
+  if (!code || (T.sub && T.sub.state === 'busy')) return;
+  T.sub = { state:'busy', auto:!!auto };
+  if (V.name === 'home' || V.name === 'done') render();
+  var end = function(ok){
+    T.sub = { state:ok ? 'ok' : 'err', at:Date.now(), auto:!!auto };
+    if (!ok && auto) T.sub.state = 'err';
+    if (V.name === 'home' || V.name === 'done') render();
   };
-  next();
+  apiPost({ a:'submit', code:code }).then(function(r){ end(!!(r && r.ok)); }, function(){ end(false); });
 }
 submitLink = function(label, cls){
   if (!S.me || !myClass()) return '';
@@ -2441,7 +2436,6 @@ submitLink = function(label, cls){
   var msg = busy ? '보내는 중이에요…'
     : s && s.state === 'ok' ? (s.auto ? '테스트 결과를 선생님께 자동으로 보냈어요 (' + hm + ').' : '제출됐어요 (' + hm + '). 선생님 화면에 기록됩니다.')
     : s && s.state === 'err' ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 아래 "복사해서 보내기"를 써 주세요.'
-    : s && s.state === 'none' ? '아직 보낼 학습 기록이 없어요. 세트를 공부하거나 테스트를 본 뒤 눌러 주세요.'
     : '누르면 지금까지의 진도와 점수가 선생님께 바로 기록됩니다. 선생님 테스트를 끝내면 저절로 보내져요.';
   return '<button type="button" class="btn ' + cls + '" data-act="wsub"' + (busy ? ' disabled' : '') + '>' + (busy ? '보내는 중…' : label) + '</button>' +
     '<p class="small' + (s && s.state === 'err' ? ' err' : ' muted') + '" role="status">' + esc(msg) + '</p>';
@@ -2450,7 +2444,7 @@ testFinish = (function(orig){
   return function(timeUp){
     var tid = sess && sess.tid;
     orig(timeUp);
-    if (tid && S.me && myClass()) doSubmit(true, tid);
+    if (tid && S.me && myClass()) doSubmit(true);
   };
 })(testFinish);
 
@@ -2490,7 +2484,7 @@ vTeach = function(){
         '<span class="small muted">세트 ' + c.sets.length + ' · 테스트 ' + c.tests.length + ' · 현황 보낸 학생 ' + sent + '명</span></button><span class="muted" aria-hidden="true">›</span></li>';
     }).join('') + '</ul>';
   } else h += '<div class="empty">아직 반이 없습니다.<br>반을 만들고 세트를 배정한 뒤 "학생에게 올리기"를 누르면 학생 화면에 나타납니다.</div>';
-  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소에서 이름과 비밀번호로 들어오면 반을 고르지 않고 모든 반의 세트를 반 이름별 묶음으로 봅니다(명단에 이름이 있는 학생에게는 그 반이 맨 위에 펼쳐져 나와요). 학생이 선생님 테스트를 끝내거나 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반을 열 때마다 내 반 성적만 저절로 불러옵니다.</p>';
+  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소를 열어 반과 이름을 고르고 들어옵니다. 학생이 선생님 테스트를 끝내거나 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반을 열 때마다 내 반 성적만 저절로 불러옵니다.</p>';
   return h;
 };
 
@@ -2583,115 +2577,6 @@ formSubmit = (function(orig){
   };
 })(formSubmit);
 
-/* ---------- 반 없이: 학생은 반을 고르지 않는다 (2026-12-15) ----------
-   학생의 S.me.c는 '*'. 내 반 = 보이는 모든 반을 합친 가상 반(세트·테스트 합침).
-   모든 반이 모두에게 보인다. 명단에 내 이름이 있는 반은 맨 위에 펼쳐진다(숨기지는 않음: 예전에도 명단 밖 학생이 그 반을 고를 수 있었음). */
-var ALL = '*', FORCE_CL = null;
-function inRoster(c, n){ return rosterOf(c).indexOf(n) >= 0; }
-function seeCls(n){
-  var mine = P.classes.filter(function(c){ return inRoster(c, n); });
-  return mine.concat(P.classes.filter(function(c){ return mine.indexOf(c) < 0; }));
-}
-myClass = function(){
-  if (FORCE_CL) return FORCE_CL;
-  if (!S.me) return null;
-  if (T.teacher) return P.classes.find(function(c){ return c.id === S.me.c; }) || null;
-  var cs = seeCls(S.me.n), sets = [], tests = [];
-  cs.forEach(function(c){
-    c.sets.forEach(function(id){ if (sets.indexOf(id) < 0) sets.push(id); });
-    c.tests.forEach(function(t){ tests.push(t); });
-  });
-  return { id:ALL, name:'전체', sets:sets, tests:tests, all:cs };
-};
-/* 기록이 있는 반만 (tid가 있으면 그 테스트를 낸 반만) */
-function actCls(cl, tid){
-  return cl.all.filter(function(c){
-    if (tid) return c.tests.some(function(t){ return t.id === tid; });
-    if (c.tests.some(function(t){ return S.tr[t.id]; })) return true;
-    return c.sets.some(function(id){ var s = S.sets.find(function(x){ return x.id === id; }); return s && (mastered(s) > 0 || (s.best && s.best.t)); });
-  });
-}
-var makeReportOne = makeReport;
-makeReport = function(){
-  var cl = myClass();
-  if (!cl || cl.id !== ALL) return makeReportOne();
-  return actCls(cl).map(function(c){ FORCE_CL = c; try { return makeReportOne(); } finally { FORCE_CL = null; } }).filter(Boolean).join('\n\n');
-};
-function testCls(t){ return P.classes.find(function(c){ return c.tests.some(function(x){ return x.id === t.id; }); }) || null; }
-classHome = (function(orig){
-  return function(cl){
-    if (cl.id !== ALL) return orig(cl);
-    var many = cl.all.length > 1;
-    var h = '<section class="box"><div class="who"><span>' + esc(S.me.n) + ' 학생</span>' +
-      (V.askLeave ? '' : '<button type="button" class="link" data-act="leave">다른 이름으로 들어가기</button>') + '</div>';
-    if (V.askLeave) h += '<p class="small">로그인 화면으로 돌아가요. 이 기기의 학습 기록은 그대로 남아 있어서, 다시 들어오면 이어서 할 수 있어요.</p><div class="row"><button type="button" class="btn no" data-act="leave-yes">나가기</button><button type="button" class="btn" data-act="leave-no">그대로 두기</button></div>';
-    var tests = cl.tests.filter(tReady);
-    if (tests.length){
-      h += '<h2>선생님이 낸 테스트</h2><ul class="kv">' + tests.map(function(t){
-        var r = S.tr[t.id], de = dueEnd(t), late = !r && de && Date.now() > de, tc = many ? testCls(t) : null;
-        var redo = r && r.st === 2 && Array.isArray(r.wi) && r.wi.length;
-        return '<li><span class="t"><b>' + esc(t.title) + '</b><span class="small muted">' + (tc ? esc(tc.bn || tc.name) + ' · ' : '') + testDesc(t) + '</span>' +
-          '<span class="small' + (late || (r && r.st === 2) ? ' err' : ' muted') + '">' + (r ? '내 점수 ' + pct(r) + '점 (' + (+r.k || 1) + '회 응시)' + (stLabel(r.st) ? ' · ' + stLabel(r.st) : '') : late ? '마감이 지났습니다. 지금이라도 보세요.' : '아직 안 봄') + '</span></span>' +
-          (redo ? '<button type="button" class="btn primary" data-act="ctest-re" data-id="' + esc(t.id) + '">오답 재시험</button>'
-                : '<button type="button" class="btn' + (r ? '' : ' primary') + '" data-act="ctest" data-id="' + esc(t.id) + '">' + (r ? '다시 보기' : '시작') + '</button>') + '</li>';
-      }).join('') + '</ul>';
-    }
-    h += submitLink('학습 현황 선생님께 제출', 'wide primary') +
-      '<button type="button" class="link" data-act="report">제출이 안 되면 복사해서 보내기</button>' +
-      (V.copyText ? '<textarea class="copybox" id="copybox" readonly aria-label="복사할 내용">' + esc(V.copyText) + '</textarea>' : '') + '</section>';
-    /* 세트: 반 이름별 묶음 */
-    var gs = '';
-    cl.all.forEach(function(c){
-      var list = c.sets.map(function(id){ return S.sets.find(function(s){ return s.id === id && s.cls && !s.off; }); }).filter(Boolean);   /* 선생님이 배정한 순서대로 */
-      if (!list.length) return;
-      var n = 0, m = 0, due = 0;
-      list.forEach(function(s){ n += s.cards.length; m += mastered(s); due += s.cards.filter(isDue).length; });
-      var tk = 'cls:' + c.id, op = tOpen[tk] !== undefined ? tOpen[tk] : (!many || inRoster(c, S.me.n));
-      gs += '<details class="sgrp cgrp" data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><span class="sg-t"><b>' + esc(c.bn || c.name) + '</b>' +
-        '<span class="small muted">' + list.length + '세트 · ' + n + '개 중 ' + m + '개 외움' + (due ? ' · <b class="due">복습 ' + due + '</b>' : '') + '</span></span></summary>' +
-        '<div class="cgin">' + setList(list, 'hc' + c.id) + '</div></details>';
-    });
-    h += '<h2>선생님 세트</h2>' + (gs ? '<div class="slist">' + gs + '</div>' : '<div class="empty">아직 선생님이 올린 세트가 없습니다.</div>');
-    return h;
-  };
-})(classHome);
-act = (function(orig){
-  return function(name, el){
-    if (name === 'report' && !T.teacher && S.me && !makeReport()){ toast('아직 보낼 학습 기록이 없어요'); return; }
-    orig(name, el);
-  };
-})(act);
-/* 학생 로그인: 확인되면 반 고르기 없이 바로 */
-formSubmit = (function(orig){
-  return function(kind){
-    if (kind !== 'join' || T.teacher){ orig(kind); return; }
-    var v = $('#jn-name').value.replace(/\s+/g, ' ').trim().slice(0, 20), pw = $('#jn-pw').value.trim();
-    if (V.busy) return;
-    if (!v || !pw){ V.err = '이름과 비밀번호를 적어 주세요.'; V.jn = v; render(); $(v ? '#jn-pw' : '#jn-name').focus(); return; }
-    V.jn = v; V.err = ''; V.busy = true; render();
-    var done = function(ok, msg){
-      V.busy = false;
-      if (!ok){ V.err = msg; render(); return; }
-      S.me = { c:ALL, n:v }; V.jv = null; T.sub = null; syncClassSets(); go({ name:'home' });
-    };
-    var wrong = '이름이나 비밀번호가 맞지 않아요. 학원에 등록된 이름 그대로 적어 주세요.';
-    apiPost({ a:'stu', n:v, pw:pw }).then(function(r){
-      if (r && r.ok) done(true);
-      else if (r && (r.code === 'unknown' || r.code === 'nosheet' || r.code === 'auth')) done(pw === '1234', wrong);
-      else done(false, r && r.code === 'locked' ? '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.' : wrong);
-    }, function(){ done(false, '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.'); });
-  };
-})(formSubmit);
-/* 선생님 반 화면의 명단 설명 */
-render = (function(orig){
-  return function(){
-    orig();
-    if (V.name === 'class' && T.teacher){
-      var p = document.querySelector('form[data-form=roster] p.small');
-      if (p) p.textContent = '명단에 있는 학생 화면에서는 이 반이 맨 위에 펼쳐져 나와요(다른 학생에게도 반은 보여요). 성적표에 안 낸 학생도 보여요. 이름은 학원에 등록된 이름 그대로 적어 주세요. 명단은 학생 화면 자료에 함께 담깁니다.';
-    }
-  };
-})(render);
 /* 예시 세트(모의고사 빈출 어휘 20)는 만들지 않고, 이미 있던 기기에서도 지운다 (2026-12-15 사용자 요청) */
 loadLocal = (function(orig){
   return function(){
@@ -2703,7 +2588,6 @@ loadLocal = (function(orig){
     if (S.sets.length !== n) saveLocal();
   };
 })(loadLocal);
-(function(){ var st = document.createElement('style'); st.textContent = '.cgrp>.cgin{padding:2px 8px 8px}.cgrp>.cgin .slist{margin:0}'; document.head.appendChild(st); })();
 
 /* 시작 준비: 선생님으로 들어와 있던 기기면 선생님 자료로 */
 (function(){
