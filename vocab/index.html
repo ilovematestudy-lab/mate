@@ -2261,7 +2261,7 @@ function useKeys(tid){
 }
 function resetLocal(){
   S.sets = []; S.me = null; S.tr = {}; S.res = {};
-  S.prefs = { dir:'wm', scope:'all', tn:'10', tt:'mix', noSample:false, av:false, as:'2' };
+  S.prefs = { dir:'wm', scope:'all', tn:'10', tt:'mix', noSample:true, av:false, as:'2' };
   loadLocal();
 }
 function docKey(){ return 'vocab-web.doc.' + T.tid; }
@@ -2691,6 +2691,17 @@ render = (function(orig){
     }
   };
 })(render);
+/* 예시 세트(모의고사 빈출 어휘 20)는 만들지 않고, 이미 있던 기기에서도 지운다 (2026-12-15 사용자 요청) */
+loadLocal = (function(orig){
+  return function(){
+    S.prefs.noSample = true;
+    orig();
+    S.prefs.noSample = true;
+    var n = S.sets.length;
+    S.sets = S.sets.filter(function(s){ return !s.sample; });
+    if (S.sets.length !== n) saveLocal();
+  };
+})(loadLocal);
 (function(){ var st = document.createElement('style'); st.textContent = '.cgrp>.cgin{padding:2px 8px 8px}.cgrp>.cgin .slist{margin:0}'; document.head.appendChild(st); })();
 
 /* 시작 준비: 선생님으로 들어와 있던 기기면 선생님 자료로 */
