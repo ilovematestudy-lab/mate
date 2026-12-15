@@ -2490,7 +2490,7 @@ vTeach = function(){
         '<span class="small muted">세트 ' + c.sets.length + ' · 테스트 ' + c.tests.length + ' · 현황 보낸 학생 ' + sent + '명</span></button><span class="muted" aria-hidden="true">›</span></li>';
     }).join('') + '</ul>';
   } else h += '<div class="empty">아직 반이 없습니다.<br>반을 만들고 세트를 배정한 뒤 "학생에게 올리기"를 누르면 학생 화면에 나타납니다.</div>';
-  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소에서 이름과 비밀번호로 들어오면 반을 고르지 않고 모든 반의 세트를 반 이름별 묶음으로 봅니다(명단을 넣은 반은 명단의 학생에게만 보여요). 학생이 선생님 테스트를 끝내거나 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반을 열 때마다 내 반 성적만 저절로 불러옵니다.</p>';
+  h += '<p class="small muted">' + esc(T.tname) + ' 선생님의 반만 보입니다. 학생은 같은 주소에서 이름과 비밀번호로 들어오면 반을 고르지 않고 모든 반의 세트를 반 이름별 묶음으로 봅니다(명단에 이름이 있는 학생에게는 그 반이 맨 위에 펼쳐져 나와요). 학생이 선생님 테스트를 끝내거나 "선생님께 제출"을 누르면 성적이 학원 시트에 쌓이고, 반을 열 때마다 내 반 성적만 저절로 불러옵니다.</p>';
   return h;
 };
 
@@ -2585,11 +2585,12 @@ formSubmit = (function(orig){
 
 /* ---------- 반 없이: 학생은 반을 고르지 않는다 (2026-12-15) ----------
    학생의 S.me.c는 '*'. 내 반 = 보이는 모든 반을 합친 가상 반(세트·테스트 합침).
-   명단이 있는 반은 명단 속 학생에게만 보이고 맨 위에 펼쳐진다. 명단이 없는 반은 모두에게 보인다. */
+   모든 반이 모두에게 보인다. 명단에 내 이름이 있는 반은 맨 위에 펼쳐진다(숨기지는 않음: 예전에도 명단 밖 학생이 그 반을 고를 수 있었음). */
 var ALL = '*', FORCE_CL = null;
+function inRoster(c, n){ return rosterOf(c).indexOf(n) >= 0; }
 function seeCls(n){
-  var a = P.classes.filter(function(c){ var r = rosterOf(c); return !r.length || r.indexOf(n) >= 0; });
-  return a.filter(function(c){ return rosterOf(c).length; }).concat(a.filter(function(c){ return !rosterOf(c).length; }));
+  var mine = P.classes.filter(function(c){ return inRoster(c, n); });
+  return mine.concat(P.classes.filter(function(c){ return mine.indexOf(c) < 0; }));
 }
 myClass = function(){
   if (FORCE_CL) return FORCE_CL;
@@ -2645,7 +2646,7 @@ classHome = (function(orig){
       if (!list.length) return;
       var n = 0, m = 0, due = 0;
       list.forEach(function(s){ n += s.cards.length; m += mastered(s); due += s.cards.filter(isDue).length; });
-      var tk = 'cls:' + c.id, op = tOpen[tk] !== undefined ? tOpen[tk] : (!many || rosterOf(c).length > 0);
+      var tk = 'cls:' + c.id, op = tOpen[tk] !== undefined ? tOpen[tk] : (!many || inRoster(c, S.me.n));
       gs += '<details class="sgrp cgrp" data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><span class="sg-t"><b>' + esc(c.bn || c.name) + '</b>' +
         '<span class="small muted">' + list.length + '세트 · ' + n + '개 중 ' + m + '개 외움' + (due ? ' · <b class="due">복습 ' + due + '</b>' : '') + '</span></span></summary>' +
         '<div class="cgin">' + setList(list, 'hc' + c.id) + '</div></details>';
@@ -2687,7 +2688,7 @@ render = (function(orig){
     orig();
     if (V.name === 'class' && T.teacher){
       var p = document.querySelector('form[data-form=roster] p.small');
-      if (p) p.textContent = '명단을 넣으면 이 반은 명단에 있는 학생에게만 보이고, 그 학생 화면에서는 맨 위에 펼쳐져 나와요. 이름은 학원에 등록된 이름 그대로 적어 주세요. 비우고 저장하면 모든 학생에게 보여요. 명단은 학생 화면 자료에 함께 담깁니다.';
+      if (p) p.textContent = '명단에 있는 학생 화면에서는 이 반이 맨 위에 펼쳐져 나와요(다른 학생에게도 반은 보여요). 성적표에 안 낸 학생도 보여요. 이름은 학원에 등록된 이름 그대로 적어 주세요. 명단은 학생 화면 자료에 함께 담깁니다.';
     }
   };
 })(render);
