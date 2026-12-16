@@ -1192,7 +1192,10 @@ function vClass(){
   var opt = function(list){ return list.map(function(o){ return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); };
   var own = S.sets.filter(function(s){ return !s.cls && cl.sets.indexOf(s.id) < 0; });
   var asg = cl.sets.map(pset).filter(Boolean);
-  var h = '<div class="backline"><button type="button" class="link" data-act="teach">← 반 목록</button></div><h1>' + esc(cl.name) + '</h1>' + dirtyBanner();
+  var h = '<div class="backline"><button type="button" class="link" data-act="teach">← 반 목록</button></div><h1>' + esc(cl.name) + '</h1>' +
+    (V.ren ? '<form data-form="renclass" class="box" novalidate><div class="field"><label for="rc-name">바꿀 반 이름</label><input type="text" id="rc-name" maxlength="30" autocomplete="off" value="' + esc(cl.name) + '"></div>' +
+      (V.err ? '<p class="err" role="alert">' + esc(V.err) + '</p>' : '') + '<div class="row"><button type="submit" class="btn primary">이름 저장</button><button type="button" class="btn" data-act="ren-no">취소</button></div></form>'
+      : '<p><button type="button" class="link" data-act="ren-class">반 이름 바꾸기</button></p>') + dirtyBanner();
 
   h += '<section class="box"><h2>배정한 세트</h2>';
   if (asg.length) h += asgList(asg);
@@ -2095,6 +2098,8 @@ function act(name, el){
       saveSheet(vs, { n:+t.n || 0, dir:t.tt === 'sp' ? 'mw' : t.tt === 'sm' ? 'wm' : t.dir || 'wm' });
     })(); break;
     case 'rm-stu': cl = curClass(); if (cl && S.res[cl.id]){ delete S.res[cl.id][el.dataset.n]; saveLocal(); saveRes(); render(); } break;
+    case 'ren-class': V.ren = true; V.err = ''; render(); if ($('#rc-name')){ $('#rc-name').focus(); $('#rc-name').select(); } break;
+    case 'ren-no': V.ren = false; V.err = ''; render(); break;
     case 'ask-rmclass': V.askDel = true; render(); break;
     case 'rmclass': cl = curClass(); if (cl){ P.classes = P.classes.filter(function(c){ return c !== cl; }); dropUnused(); delete S.res[cl.id]; saveLocal(); saveRes(); markDirty(); } go({ name:'teach' }); break;
   }
@@ -2134,6 +2139,14 @@ function formSubmit(kind){
     if (!v){ V.err = '반 이름을 적어 주세요.'; render(); $('#nc-name').focus(); return; }
     cl = { id:'c' + newId().slice(1), name:v, sets:[], tests:[] };
     P.classes.push(cl); markDirty(); go({ name:'class', id:cl.id });
+  } else if (kind === 'renclass'){
+    /* 성적·배정은 반 id로 이어지므로 이름만 바꾼다 */
+    cl = curClass(); if (!cl) return;
+    v = $('#rc-name').value.replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!v){ V.err = '반 이름을 적어 주세요.'; render(); $('#rc-name').focus(); return; }
+    V.ren = false; V.err = '';
+    if (v !== cl.name){ cl.name = v; markDirty(); toast('이름을 바꿨어요. "학생에게 올리기"를 눌러야 학생 화면에도 바뀌어요'); }
+    render();
   } else if (kind === 'asg'){
     cl = curClass(); if (!cl) return;
     v = Array.prototype.slice.call(document.querySelectorAll('[data-asgset]')).filter(function(x){ return x.checked; })
