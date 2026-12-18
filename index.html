@@ -593,7 +593,7 @@ footer .ftel a small{font-size:13px;font-weight:600;color:#8891a6;margin-right:1
   </div>
 </footer>
 
-<script src="site-data.js?v=20261211"></script>
+<script>document.write('<script src="site-data.js?t=' + Date.now() + '"><\/script>'); /* 공지·반 정보를 늘 새로 받아요 */</script>
 <script>
 const S = window.SITE, $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
