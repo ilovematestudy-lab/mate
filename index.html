@@ -394,6 +394,7 @@ section.sec{padding:0}
 .sg .branch h3{font-size:26px;margin:0 0 4px}
 .sg .branch .baddr{margin:0 0 18px;font-size:16px;min-height:26px}
 .sg .branch .btns{margin-top:0}
+.sg .branch .bphoto{display:block;width:100%;max-width:400px;height:auto;margin-top:20px;border-radius:14px}
 /* 신청 */
 .apply2{background:#f3f6ff}
 .apply2 .sg{border-top:0;padding:64px 0 72px}
@@ -662,6 +663,7 @@ $("#branchList").innerHTML = S.지점.map(b =>
        <a class="btn pri" href="${telOf(b.전화)}">☎ ${esc(b.전화)}</a>
        <a class="btn sec" href="${esc(b.지도)}" target="_blank" rel="noopener">지도 보기</a>
      </div>
+     ${b.사진 ? `<img class="bphoto" src="${esc(b.사진)}" width="594" height="372" loading="lazy" alt="메이트영수 학원 ${esc(b.이름)} 간판">` : ""}
    </div>`).join("");
 const telLinks = S.지점.map(b => `<a href="${telOf(b.전화)}"><small>${esc(b.이름)}</small>${esc(b.전화)}</a>`).join("");
 $("#applyTels").innerHTML = telLinks;
