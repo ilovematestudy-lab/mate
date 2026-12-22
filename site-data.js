@@ -15,6 +15,9 @@ window.SITE = {
   // 수업 신청이 쌓이는 구글 시트(앱스 스크립트 웹 앱) 주소
   신청주소: "https://script.google.com/macros/s/AKfycbwI37jLZWLW6_UajB1-IHglO0AIiqjWYQsfjOKz6CIn2bU_VD7pZNaXZxGHoMGgyyGl/exec",
 
+  // 카톡 상담 주소(카카오톡 채널 채팅, 예: https://pf.kakao.com/_xxxx/chat). 비워 두면 단추가 안 보입니다.
+  카톡상담: "",
+
   // 지점: 주소 · 전화 · 지도 주소를 바꾸면 '오시는 길' 칸과 맨 아래, 신청서 지점 고르기가 함께 바뀝니다.
   지점: [
     { 이름: "남부점", 주소: "경남 양산시 양주로 38", 전화: "010-9773-9722", 지도: "https://map.naver.com/p/search/%EA%B2%BD%EB%82%A8%20%EC%96%91%EC%82%B0%EC%8B%9C%20%EC%96%91%EC%A3%BC%EB%A1%9C%2038", 사진: "images/nambu.jpg" },
@@ -27,10 +30,9 @@ window.SITE = {
   // 반 소개 · 시간표 칸을 홈페이지에 보일지: false = 숨김(신청서에서도 요일 · 시간이 빠짐), true = 보임
   반공개: false,
 
+  // 재원생용 앱 소식은 여기 말고 학원앱 Index.html 의 NOTICES 에 적습니다.
   // 공지: 링크를 적으면 그 공지를 눌렀을 때 그 주소가 열립니다(설문 · 신청서 등).
   공지: [
-    { 날짜: "12.18", 요일: "금", 제목: "[새 기능] 학원앱에 공부 플래너가 생겼습니다 (공부 타이머 · 오늘 할 일 · 선생님 숙제)", 필독: false, 링크: "./app/?go=plan" },
-    { 날짜: "12.13", 요일: "일", 제목: "[새 기능] 천일문 기본 · 핵심 본책 문장 영작이 학원앱에 추가되었습니다", 필독: false, 링크: "./app/?go=cheon" },
     { 날짜: "12.04", 요일: "금", 제목: "[안내] 2027 고3 영어 선택반·비선택반 반 배정 설문", 필독: true, 링크: "https://forms.gle/4saHQX9X3iA6grj8A" },
     { 날짜: "12.03", 요일: "목", 제목: "[★] 겨울방학 엠베스트 관리반 모집 (1/4 ~ 2/26)", 필독: true, 링크: "https://docs.google.com/forms/d/1xQOamVlDY9CMJmWrq0Xa8WIXoOiAx37fiqW1fLCvZxI/viewform" },
     { 날짜: "12.02", 요일: "수", 제목: "겨울방학 새 수업 시간표는 방학 시작부터 적용됩니다", 필독: true }
