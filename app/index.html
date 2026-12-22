@@ -44,6 +44,13 @@ function mateAppHead() {
     + 'a.back[target="_top"]::after{content:"\\D648\\C73C\\B85C  \\AC00\\AE30";font-size:18px;font-weight:800;letter-spacing:-.2px}'
     + 'a.back[target="_top"]:active{background:#eef2fd}';
   h.appendChild(st);
+  // '홈으로 가기' 단추는 화면 맨 위에 둬요(학원앱이 화면을 다시 그릴 때마다 맨 위로 옮겨요).
+  var up = function () {
+    var a = document.querySelector('#app > a.back[target="_top"]');
+    if (a && a.parentNode.firstElementChild !== a) a.parentNode.insertBefore(a, a.parentNode.firstChild);
+  };
+  try { new MutationObserver(up).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  up();
 }
 
 function mateInstallBar() {
