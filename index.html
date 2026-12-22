@@ -464,8 +464,8 @@ footer .logo .m i{color:#8fa6ff}
     </div>
   </div>
   <div class="photos">
-    <img src="images/room.jpg" width="880" height="638" alt="창가와 벽을 따라 자리가 놓인 메이트영수 학원 내부">
-    <div><img src="images/class.jpg" width="1060" height="1150" alt="책상을 둥글게 놓은 메이트영수 학원 교실"></div>
+    <img src="images/room.jpg" width="1212" height="948" alt="창가와 벽을 따라 자리가 놓인 메이트영수 학원 내부">
+    <div><img src="images/class.jpg" width="1272" height="1330" alt="책상을 둥글게 놓은 메이트영수 학원 교실"></div>
   </div>
   <div class="sg" id="notice"><h2>공지</h2><div class="nlist" id="noticeList"></div></div>
 </div></div>
@@ -635,7 +635,7 @@ $("#branchList").innerHTML = S.지점.map(b =>
        <a class="btn pri" href="${telOf(b.전화)}">☎ ${esc(b.전화)}</a>
        <a class="btn sec" href="${esc(b.지도)}" target="_blank" rel="noopener">지도 보기</a>
      </div>
-     ${b.사진 ? `<img class="bphoto" src="${esc(b.사진)}" width="594" height="372" loading="lazy" alt="메이트영수 학원 ${esc(b.이름)} 간판">` : ""}
+     ${b.사진 ? `<img class="bphoto" src="${esc(b.사진)}" width="${(b.사진크기 || [1200, 500])[0]}" height="${(b.사진크기 || [1200, 500])[1]}" loading="lazy" alt="메이트영수 학원 ${esc(b.이름)} 간판">` : ""}
    </div>`).join("");
 const telLinks = S.지점.map(b => `<a href="${telOf(b.전화)}"><small>${esc(b.이름)}</small>${esc(b.전화)}</a>`).join("");
 $("#applyTels").innerHTML = telLinks;
