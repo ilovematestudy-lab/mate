@@ -3,13 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <title>단어 암기장</title>
-<script>location.replace('https://haley1105.github.io/mate-words/');</script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+<link rel="preload" href="fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Pretendard-Bold.subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23FBE98B'/><path d='M17 46V19l15 15 15-15v27' fill='none' stroke='%23111' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="style.css?v=20261224232428">
 </head>
-<body style="margin:0;font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;color:#6b7684;text-align:center;padding:90px 20px;font-size:16px">
-<b style="color:#14275a;font-size:24px">Mate<span style="color:#2f55e0">.</span></b><br><br>
-단어 암기장을 여는 중이에요…<br><br>
-<a href="https://haley1105.github.io/mate-words/" style="color:#2f55e0">바로 열리지 않으면 여기를 눌러 주세요</a>
+<body>
+<div id="app"><div class="loading">불러오는 중…</div></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js?v=20261224232428"></script>
 </body>
 </html>
