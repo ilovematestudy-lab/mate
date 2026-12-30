@@ -6,7 +6,7 @@
   "start_url": "/mate/app/",
   "scope": "/mate/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "lang": "ko",
