@@ -257,6 +257,28 @@ textarea{min-height:240px;line-height:1.6;resize:vertical}
 .sg-t > b{font-size:17px;overflow-wrap:anywhere}
 .sg-t .due{color:var(--pen)}
 .sgrp > .sets{padding:0 12px 12px}
+/* 선생님 첫 화면: 과정 > 교재 > 묶음 */
+.shelf{display:flex;flex-direction:column;gap:8px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sh-h h2{font-size:19px;margin:0}
+header.top p{word-break:keep-all}
+.sh-b{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.sh-b > * + *,.sh-b .sb,.sh-b .sets > li{border-top:1px solid var(--line)}
+.sh-b summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:48px}
+.sh-b summary::-webkit-details-marker{display:none}
+.sh-b summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--pen);border-bottom:2px solid var(--pen);transform:rotate(-45deg);transition:transform .15s}
+.sh-b details[open] > summary::before{transform:rotate(45deg)}
+.sh-b summary > b{flex:1;min-width:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere;word-break:keep-all}
+.sh-b summary > span{flex:none;max-width:55%;text-align:right;font-variant-numeric:tabular-nums}
+.sh-b .sb > summary{padding-left:32px}
+.sh-b .sb > summary > b{font-size:15px;font-weight:600}
+.sh-b .sets{gap:0}
+.sh-b .setrow{border:0;border-radius:0;padding:12px 16px 12px 36px;gap:5px}
+.sh-b .sb .setrow{padding-left:52px}
+.sh-b .setrow.one{flex-direction:row;justify-content:space-between;align-items:center;gap:12px}
+.sh-b .setrow.one > .muted{flex:none}
+.sh-b .setrow:hover{background:var(--pen-soft)}
+.sh-b .set-title{font-size:15px;font-weight:600;word-break:keep-all}
 a.btn{text-decoration:none;color:var(--ink)}
 a.btn.primary{color:var(--on-pen)}
 .row > .btn.nf{flex:none}
@@ -653,8 +675,8 @@ function tags(s){
 }
 function pct(r){ return r && +r.t ? Math.round(+r.s / +r.t * 100) : 0; }
 function fmtDate(t){ var d = new Date(+t || 0); return (d.getMonth() + 1) + '/' + d.getDate(); }
-function lmOk(s){ return !s.cls && !s.virt; }
-function setRow(s, lab){
+function lmOk(s){ return !s.cls && !s.virt && !s.gd; }
+function setRow(s, lab, tight){
   var n = s.cards.length, m = mastered(s), u = unitOf(s);
   if (V.lm && lmOk(s)){
     var on = !!(V.sel && V.sel[s.id]);
@@ -663,6 +685,7 @@ function setRow(s, lab){
   }
   var last = s.last ? ' · 최근 테스트 ' + Math.round(s.last.score / s.last.total * 100) + '점' : '';
   var due = s.virt ? 0 : s.cards.filter(isDue).length;
+  if (tight && !m && !last && !due) return '<li><button type="button" class="setrow one" data-act="open" data-id="' + esc(s.id) + '"><span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span><span class="small muted">' + n + u + '</span></button></li>';
   return '<li><button type="button" class="setrow" data-act="open" data-id="' + esc(s.id) + '">' +
     '<span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span>' +
     '<span class="set-meta"><span>' + n + u + (s.virt ? ' · 틀리고 아직 못 외운 단어' : ' · 외운 ' + u + ' ' + m + last) + (due ? ' · <b>복습 ' + due + '</b>' : '') + '</span>' + (s.virt ? '' : ovals10(s)) + '</span></button></li>';
@@ -689,6 +712,44 @@ function setList(list, pre){
   });
   flush();
   return '<div class="slist">' + h + '</div>';
+}
+/* 선생님 첫 화면: 과정(고등 단어 …) > 교재 > 묶음 > 세트. gd = 학원 교재 단어(high.json), 나머지는 이름으로 가른다 */
+function shelfOf(s){
+  if (s.gd) return '고등 단어';
+  if (s.st === 's') return '문장';
+  var t = (s.grp || '') + ' ' + s.title;
+  if (/중\s?[123]|중등|중학|여중|중앙중/.test(t)) return '중등 단어';
+  if (/고\s?[123]|고등|수능|수특|수완|모의고사|모고|학평|모평|공통영어|올림포스|영독|메이트|[가-힣]고 /.test(t)) return '고등 단어';
+  return '그 밖의 세트';
+}
+function bookOf(s, k){
+  if (s.bk) return s.bk;
+  return k.replace(/\s*\d{4}년\s*\d+월/, '').replace(/\s*(?:(?:실전\s*)?모의고사\s*)?\d+\s*(?:회|권)$/, '').trim() || k;
+}
+function shelf(list, link){
+  var cats = ['고등 단어', '중등 단어', '문장', '그 밖의 세트'], h = '', first = true;
+  var cnt = function(a){ var n = 0, m = 0, d = 0; a.forEach(function(s){ n += s.cards.length; m += mastered(s); d += s.cards.filter(isDue).length; });
+    return a.length + '세트 · ' + n.toLocaleString() + (a.every(function(s){ return s.st === 's'; }) ? '문장' : '단어') + (m ? ' · ' + m.toLocaleString() + '개 외움' : '') + (d ? ' · <b class="due">복습 ' + d + '</b>' : ''); };
+  var fold = function(tk, name, a, inner, cls){
+    return '<details class="' + cls + '" data-tk="' + esc(tk) + '"' + (tOpen[tk] ? ' open' : '') + '><summary><b>' + esc(name) + '</b><span class="small muted">' + cnt(a) + '</span></summary>' + inner + '</details>';
+  };
+  cats.forEach(function(c){
+    var mine = list.filter(function(s){ return shelfOf(s) === c; });
+    if (!mine.length) return;
+    var g = grpSets(mine), books = [], by = {};
+    g.gs.forEach(function(x){ var b = bookOf(x.sets[0], x.key), k = 'b:' + b;
+      if (!by[k]) books.push(by[k] = { name:b, gs:[], sets:[] }); by[k].gs.push(x); by[k].sets = by[k].sets.concat(x.sets); });
+    var rows = function(x){ return '<ul class="sets">' + x.sets.map(function(s){ return setRow(s, grpRest(s, x.key), true); }).join('') + '</ul>'; };
+    h += '<section class="shelf"><div class="sh-h"><h2>' + c + '</h2>' + (first ? link : '') + '</div><div class="sh-b">' + books.map(function(b){
+      var tk = 'sf:' + c + ':' + b.name;
+      if (b.gs.length === 1) return fold(tk, b.gs[0].key, b.sets, rows(b.gs[0]), 'bk');
+      return fold(tk, b.name, b.sets, b.gs.map(function(x){
+        var lab = x.key === b.name ? '본책' : x.key.indexOf(b.name) === 0 ? x.key.slice(b.name.length).trim() : x.key;
+        return fold(tk + ':' + x.key, lab, x.sets, rows(x), 'sb'); }).join(''), 'bk');
+    }).join('') + (g.solo.length ? '<ul class="sets">' + g.solo.map(function(s){ return setRow(s, s.title, true); }).join('') + '</ul>' : '') + '</div></section>';
+    first = false;
+  });
+  return h;
 }
 function dueEnd(t){ var d = /^\d{4}-\d{2}-\d{2}$/.test(String(t.due || '')) ? new Date(t.due + 'T23:59:59').getTime() : 0; return d || 0; }
 function stLabel(st){ return st === 1 ? '통과' : st === 3 ? '재시험 통과' : st === 2 ? '통과 못 함' : ''; }
@@ -782,7 +843,9 @@ function vHome(){
   if (!T.teacher) h += '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
   buildWrong();
   if (!mine.length && !W.cards.length) h += '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
-  else h += lmBar(mine) + setList((W.cards.length && !V.lm ? [W] : []).concat(mine), 'hm');
+  else if (T.teacher && !V.lm)
+    h += (W.cards.length ? setList([W], 'hw') : '') + shelf(mine, mine.some(lmOk) ? '<button type="button" class="link" data-act="lm">목록 편집</button>' : '');
+  else h += lmBar(mine) + setList((W.cards.length && !V.lm ? [W] : []).concat(V.lm ? mine.filter(function(s){ return !s.gd; }) : mine), 'hm');
   return h;
 }
 
@@ -857,7 +920,7 @@ function vSet(){
   var idx = scopeIdx(set), can = idx.length > 0, can2 = can && n >= 2;
   var dis = function(ok){ return ok ? '' : ' disabled'; };
   var h = '<div class="backline"><button type="button" class="link" data-act="home">← 세트 목록</button>' +
-    (set.cls || set.virt ? '' : '<button type="button" class="link" data-act="edit">수정</button>') + '</div>' + dirtyBanner() +
+    (set.cls || set.virt || set.gd ? '' : '<button type="button" class="link" data-act="edit">수정</button>') + '</div>' + dirtyBanner() +
     '<div class="sethead"><h1>' + esc(set.title) + tags(set) + '</h1>' +
     '<div class="set-meta"><span>' + n + u + ' 중 ' + m + '개 외움</span>' + ovals10(set) + '</div></div><div class="opts">';
   if (n > 10){
@@ -958,7 +1021,7 @@ function vEdit(){
 }
 /* 세트 나누기·합치기 (학습 기록은 카드와 함께 옮겨진다) */
 function toolCands(set){
-  return S.sets.filter(function(s){ return s !== set && !s.cls && !s.virt && !s.sample && (s.st || '') === (set.st || ''); });
+  return S.sets.filter(function(s){ return s !== set && !s.cls && !s.virt && !s.gd && !s.sample && (s.st || '') === (set.st || ''); });
 }
 function vTools(set){
   var u = set.st === 's' ? '문장' : '단어', n = set.cards.length, g = setGrp(set);
@@ -2373,7 +2436,7 @@ function logoutLocal(msg){
 publishPage = function(){
   if (!T.teacher || !T.tok || T.busy) return;
   T.busy = true; T.err = ''; render();
-  var lib = S.sets.filter(function(s){ return !s.cls && !s.virt && !s.sample; }).map(function(s){
+  var lib = S.sets.filter(function(s){ return !s.cls && !s.virt && !s.gd && !s.sample; }).map(function(s){
     var o = { id:s.id, title:s.title, createdAt:s.createdAt || 0, cards:s.cards.map(function(c){ var x = { w:c.w, m:c.m }; EXTRA.forEach(function(k){ if (c[k]) x[k] = c[k]; }); return x; }) };
     if (s.st) o.st = s.st;
     if (s.grp) o.grp = s.grp;
@@ -2601,6 +2664,40 @@ loadLocal = (function(orig){
     if (S.sets.length !== n) saveLocal();
   };
 })(loadLocal);
+
+/* 학원 교재 단어(high.json, 고등단어\만들기.py가 만든다): 선생님 기기에만 붙인다.
+   내용은 파일에서 읽고, 이 기기에는 공부한 세트만 저장한다(저장 칸이 넘치지 않게). 배정하면 보통 세트처럼 학생에게 올라간다. */
+var GD = null;
+function gdUsed(s){ return !!(s.last || s.best || s.cards.some(function(c){ return c.lv || c.c || c.x || c.s || c.b || c.d; })); }
+function mergeGd(){
+  if (!GD || !T.teacher) return;
+  var by = {}; S.sets.forEach(function(s){ by[s.id] = s; });
+  var ids = {}; GD.forEach(function(g){ ids[g.id] = 1; });
+  S.sets = S.sets.filter(function(s){ return !ids[s.id]; });   /* 늘 교재 순서대로 뒤에 붙인다 */
+  GD.forEach(function(g){
+    var s = by[g.id], old = {};
+    if (s) s.cards.forEach(function(c){ old[c.w + '\u0001' + c.m] = c; });
+    else s = { id:g.id, createdAt:0, updatedAt:0 };
+    S.sets.push(s);
+    s.gd = true; s.title = g.title; s.bk = g.bk; s.grp = g.grp;
+    s.cards = g.cards.map(function(c){ var o = old[c.w + '\u0001' + c.m] || { w:c.w, m:c.m }; if (c.e) o.e = c.e; return o; });
+  });
+}
+function loadGd(){
+  if (GD || !T.teacher) return;
+  fetch('high.json?v=1').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(d){
+    GD = d.sets; mergeGd(); lateRender();
+  }).catch(function(){ if (!T.teacher) return; T.net = '고등 단어를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.'; lateRender(); });
+}
+saveLocal = (function(orig){
+  return function(){
+    var all = S.sets;
+    S.sets = all.filter(function(s){ return !s.gd || gdUsed(s); });
+    try { orig(); } finally { S.sets = all; }
+  };
+})(saveLocal);
+loadLocal = (function(orig){ return function(){ orig(); mergeGd(); }; })(loadLocal);
+loadMe = (function(orig){ return function(){ loadGd(); orig(); }; })(loadMe);
 
 /* 시작 준비: 선생님으로 들어와 있던 기기면 선생님 자료로 */
 (function(){
