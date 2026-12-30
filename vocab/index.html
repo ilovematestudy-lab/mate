@@ -894,14 +894,14 @@ function vHome(){
   var dueAll = 0;
   S.sets.forEach(function(s){ if (!s.off) dueAll += s.cards.filter(isDue).length; });
   if (dueAll) h += '<div class="banner"><span><b>오늘 복습할 것이 ' + dueAll + '개 있습니다.</b><br><span class="small">"복습"이 표시된 세트를 열고, 학습 범위에서 "복습"을 고르세요.</span></span></div>';
-  if (student) h += cl ? classHome(cl) : joinBox();
+  if (student) h += cl ? classHome(cl) : (V.jv ? '' : '<div class="banner"><span><b>들어가면 단어가 모두 보여요.</b><br><span class="small">메이트 구문·어법·주간지, 모의고사, 수능특강 단어가 있어요. 아래에 이름과 비밀번호를 넣어 주세요.</span></span></div>') + joinBox();
   var mine = S.sets.filter(function(s){ return !s.cls && (T.teacher || !s.gd); });
   var gds = T.teacher ? [] : S.sets.filter(function(s){ return s.gd && !s.cls && !s.off; });   /* 학생: 배정하지 않아도 보이는 교재 단어 */
   if (gds.length) h += shelf(gds, '');
   buildWrong();
   if (student && (mine.length || W.cards.length)) h += '<h2>내 세트</h2>';
-  if (!T.teacher) h += gds.length ? '<button type="button" class="link" data-act="new">+ 내 세트 만들기</button>' : '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
-  if (!mine.length && !W.cards.length) h += gds.length ? '' : '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
+  if (!T.teacher) h += gds.length || (student && !cl) ? '<button type="button" class="link" data-act="new">+ 내 세트 만들기</button>' : '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
+  if (!mine.length && !W.cards.length) h += gds.length || (student && !cl) ? '' : '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
   else if (T.teacher && !V.lm)
     h += (W.cards.length ? setList([W], 'hw') : '') + shelf(mine, mine.some(lmOk) ? '<button type="button" class="link" data-act="lm">목록 편집</button>' : '');
   else h += lmBar(mine) + (V.lm ? setList(mine.filter(function(s){ return !s.gd; }), 'hm') : (W.cards.length ? setList([W], 'hw') : '') + (mine.length ? bookList(mine, 'hm') : ''));
