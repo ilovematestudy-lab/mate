@@ -36,6 +36,7 @@ function mateAppHead() {
    ['meta', { name: 'apple-mobile-web-app-title', content: '메이트' }]].forEach(function (x) {
     var el = document.createElement(x[0]); for (var k in x[1]) el.setAttribute(k, x[1][k]); h.appendChild(el);
   });
+  if (TEACH) return;   // 아래 큰 단추는 학생 화면에만
   // 첫 화면의 '‹ 홈페이지' 작은 글씨를 큰 '홈으로 가기' 단추로 보여요.
   var st = document.createElement('style');
   st.textContent = 'a.back[target="_top"]{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;'
@@ -100,17 +101,33 @@ function mateInstallBar() {
   document.body.appendChild(bar);
 }
 
-fetch('https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?raw=index', { credentials: 'omit' })
-  .then(function (r) { return r.text(); })
-  .then(function (t) {
-    if (t.indexOf('<html') < 0) throw new Error('bad');
-    document.open(); document.write(t); document.close();
-    mateAppHead();
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; });
-    window.addEventListener('appinstalled', function () { var b = document.getElementById('mateInst'); if (b) b.remove(); });
-    setTimeout(mateInstallBar, 1200);
-  })
-  .catch(function () { document.getElementById('msg').textContent = '연결이 잘 안 돼요. 잠시 후 새로고침해 주세요.'; });
+/* 받아 둔 화면이 있으면 바로 열고, 새 화면은 뒤에서 받아 두었다가 다음에 열 때 써요. (구글에서 화면을 받는 데 2초쯤 걸려서)
+   선생님 화면(?go=teacher)은 학생 화면을 거치지 않고 바로 받아요. */
+var TEACH = /[?&]go=teacher(?:&|$)/.test(location.search) && !/[?&]r=/.test(location.search);
+var KEY = TEACH ? 'mate_teacher_html' : 'mate_index_html';
+function mateGet() {
+  return fetch('https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec?raw=' + (TEACH ? 'teacher' : 'index'), { credentials: 'omit' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) {
+      if (t.indexOf('<html') < 0 || t.indexOf('</html>') < 0) throw new Error('bad');
+      try { localStorage.setItem(KEY, t); } catch (e) {}
+      return t;
+    });
+}
+/* 이 화면을 다 읽기 전에 갈아 끼우면 새 화면이 뒤에 덧붙어 겹쳐요. 다 읽은 뒤에 갈아 끼워요 */
+function mateReady(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(f, 0); }); else setTimeout(f, 0); }
+function matePut(t) {
+  document.open(); document.write(t); document.close();
+  mateAppHead();
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; });
+  window.addEventListener('appinstalled', function () { var b = document.getElementById('mateInst'); if (b) b.remove(); });
+  if (!TEACH) setTimeout(mateInstallBar, 1200);
+}
+(function () {
+  var had = ''; try { had = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (had.indexOf('</html>') > 0) { mateReady(function () { matePut(had); setTimeout(function () { mateGet().catch(function () {}); }, 3000); }); return; }
+  mateGet().then(matePut).catch(function () { document.getElementById('msg').textContent = '연결이 잘 안 돼요. 잠시 후 새로고침해 주세요.'; });
+})();
 </script>
 </body>
 </html>
