@@ -1,18 +1,27 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261224232428';
+import * as CFG from './config.js?v=20261230102903';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
 const TEACHER_GOOGLE = (CFG.TEACHER_GOOGLE_EMAILS || []).map(e => String(e).trim().toLowerCase());
+
+// 예전 진도표(TEST·MBEST)가 쓰는 Firebase. 학생 명단을 가져올 때 읽기만 해요 (test/, mbest/ 의 설정값과 같아요)
+const OLD_CONFIG = {
+  apiKey: 'AIzaSyDnI33uhB-OzYSUyxoR1Je9BKShnxBPaqo', authDomain: 'mate-test-records.firebaseapp.com', projectId: 'mate-test-records',
+  storageBucket: 'mate-test-records.firebasestorage.app', messagingSenderId: '31996003016', appId: '1:31996003016:web:18e6e43a24a8bee10edbfd',
+};
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const PROFILE = 'mate-words-profile-';
 const STUDENT_DOMAIN = '@student.mate-words.com';
 
 // 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
-function studentEmail(name) {
+// 비밀번호는 본인만 바꿀 수 있어서, 새 PIN을 줄 때는 .2 .3 을 붙인 새 계정을 만들어요
+const LOGINS = 8;
+export const SAME_PIN = '지금 쓰는 PIN과 같아요. 다른 번호를 적어 주세요.';
+function studentEmail(name, n = 1) {
   const bytes = new TextEncoder().encode(name.trim());
-  return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + STUDENT_DOMAIN;
+  return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + (n > 1 ? '.' + n : '') + STUDENT_DOMAIN;
 }
 // 선생님 이름 → 로그인용 내부 이메일
 const TEACHER_DOMAIN = '@teacher.mate-words.com';
@@ -33,6 +42,7 @@ const isTeacherName = name => TEACHER_NAMES.map(n => n.trim()).includes(String(n
 
 function friendlyError(e) {
   const code = (e && e.code) || '';
+  if (code.includes('operation-not-allowed')) return 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요. 선생님이 Firebase 콘솔(mate-words-web) → Authentication → 로그인 방법에서 "이메일/비밀번호"를 켜고 저장한 뒤 다시 해 주세요.';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found'))
     return '이름 또는 비밀번호(PIN)가 맞지 않아요.';
   if (code.includes('email-already-in-use')) return '이미 있는 계정이에요.';
@@ -107,6 +117,21 @@ function demoBackend() {
       return id;
     },
     async deleteStudent(uid) { delete col('students')[uid]; save(); },
+    // 로그인 없이 넣어 둔 학생에게 PIN을 만들어 줘요. 새 학생 id를 돌려줘요
+    async giveLogin(id, data, pin) {
+      if (Object.entries(col('students')).some(([k, s]) => k !== id && s.name === data.name && s.pin)) throw Object.assign(new Error('같은 이름으로 로그인하는 학생이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.'), { same: true });
+      col('students')[id] = JSON.parse(JSON.stringify({ ...data, pin: String(pin) })); save();
+      return id;
+    },
+    async renewPin(id, data, pin) {
+      if (String((col('students')[id] || {}).pin) === String(pin)) throw new Error(SAME_PIN);
+      col('students')[id] = JSON.parse(JSON.stringify({ ...data, pin: String(pin) })); save();
+      return id;
+    },
+    async dropOld() {},
+    async pins() { return {}; }, async keepPin() {}, // 데모는 학생 자료에 PIN이 들어 있어요
+    // 데모용 예전 진도표: 모두 지어낸 학생이에요
+    old: { async ready() { return 'demo'; }, async login() { return 'demo'; } },
     async resetDemo() { ls(() => localStorage.removeItem(KEY)); ls(() => localStorage.removeItem(AUTH)); db = {}; user = null; listener(null); },
   };
 }
@@ -134,7 +159,7 @@ async function firebaseBackend() {
       const s = snap.data();
       return { uid: fbUser.uid, role: 'student', name: s.name, classId: s.classId };
     }
-    await A.signOut(auth);
+    if (auth.currentUser && auth.currentUser.uid === fbUser.uid) await A.signOut(auth);
     return null;
   }
 
@@ -156,7 +181,9 @@ async function firebaseBackend() {
           }).catch(() => {});
           return;
         }
-        user = await resolve(u);
+        const who = await resolve(u);
+        if (!auth.currentUser || auth.currentUser.uid !== u.uid) return; // 그 사이에 다른 계정으로 바뀌었으면 그쪽이 알려요
+        user = who;
         if (user) try { localStorage.setItem(key, JSON.stringify(user)); } catch {}
         cb(user);
       });
@@ -199,8 +226,16 @@ async function firebaseBackend() {
       try { localStorage.setItem(PROFILE + user.uid, JSON.stringify(user)); } catch {}
     },
     async loginStudent(name, pin) {
-      try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }
-      catch (e) { throw new Error(friendlyError(e)); }
+      let err = null;
+      for (let n = 1; n <= LOGINS; n++) { // 새 PIN을 받은 학생은 .2 .3 계정에 있어요
+        try {
+          const cred = await A.signInWithEmailAndPassword(auth, studentEmail(name, n), studentPassword(pin));
+          if ((await F.getDoc(F.doc(fs, 'students', cred.user.uid))).exists()) return;
+          if (auth.currentUser && auth.currentUser.uid === cred.user.uid) await A.signOut(auth); // 예전 PIN으로 만든 계정
+          err = err || { code: 'auth/invalid-credential' };
+        } catch (e) { const c = e.code || ''; if (!err || c.includes('too-many')) err = e; if (!/credential|wrong-password|user-not-found|too-many/.test(c)) break; }
+      }
+      throw new Error(friendlyError(err));
     },
     async logout() { try { if (user) localStorage.removeItem(PROFILE + user.uid); } catch {} await A.signOut(auth); },
     async list(c, where) {
@@ -219,20 +254,188 @@ async function firebaseBackend() {
     async remove(c, id) { await F.deleteDoc(F.doc(fs, c, id)); },
     // 선생님 로그인이 풀리지 않도록 보조 앱 인스턴스로 학생 계정을 만듭니다.
     async createStudent({ name, pin, classId, grade = '', gradeYear = null }) {
+      return this.makeAccount(name, pin, { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
+    },
+    // 로그인 없이 넣어 둔 학생에게 계정을 만들어 줘요. 학생 id가 계정 번호로 바뀌어요 (예전 문서는 app.js가 마지막에 지워요)
+    async giveLogin(id, data, pin) { return this.makeAccount(data.name, pin, clean({ ...data, was: id }), id); }, // was: 중간에 끊겼을 때 같은 학생인지 알아보는 예전 번호
+    async makeAccount(name, pin, doc, was) {
       const helper = initializeApp(firebaseConfig, 'student-maker-' + Date.now());
       const hAuth = A.getAuth(helper);
       try {
-        const cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin));
-        await F.setDoc(F.doc(fs, 'students', cred.user.uid), { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
+        let cred;
+        try { cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin)); }
+        catch (e) { // PIN 없는 학생의 계정만 만들어지고 저장이 끊겼던 경우에는 그 계정을 이어서 써요. 다른 학생이 쓰는 계정은 건드리지 않아요
+          if (!was || !(e.code || '').includes('email-already-in-use')) throw e;
+          const old = await A.signInWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin)).catch(() => null); if (!old) throw e;
+          const at = await F.getDoc(F.doc(fs, 'students', old.user.uid)); if (at.exists() && at.data().was !== was) throw e;
+          if (at.exists()) return old.user.uid;
+          cred = old;
+        }
+        await F.setDoc(F.doc(fs, 'students', cred.user.uid), doc);
         await A.signOut(hAuth);
         return cred.user.uid;
       } catch (e) {
         if ((e.code || '').includes('email-already-in-use'))
-          throw new Error('같은 이름의 학생 계정이 이미 있어요. 이름 뒤에 숫자를 붙이거나, Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.');
-        throw new Error(friendlyError(e));
+          throw Object.assign(new Error('같은 이름의 학생 계정이 이미 있어요. 이름 뒤에 숫자를 붙이거나, Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.'), { same: true });
+        throw Object.assign(new Error(friendlyError(e)), { code: e.code });
       } finally { await deleteApp(helper).catch(() => {}); }
     },
+    // 새 PIN: 새 계정을 만들고, 그 계정으로 진도·시험·연습 기록을 옮겨 적은 뒤 학생 문서를 만들어요. 새 학생 id를 돌려줘요
+    // (기록은 본인만 쓸 수 있는 규칙이라 보조 앱이 새 학생으로 로그인해서 써요. 예전 것은 dropOld가 마지막에 지워요)
+    async renewPin(id, data, pin, tests = []) {
+      const helper = initializeApp(firebaseConfig, 'pin-maker-' + Date.now()), hAuth = A.getAuth(helper), hFs = F.getFirestore(helper), wrote = [];
+      let cred = null, made = false;
+      try {
+        for (let n = 1; n <= LOGINS && !cred; n++) {
+          const mail = studentEmail(data.name, n);
+          try { cred = await A.createUserWithEmailAndPassword(hAuth, mail, studentPassword(pin)); made = true; }
+          catch (e) {
+            if (!(e.code || '').includes('email-already-in-use')) throw e;
+            const old = await A.signInWithEmailAndPassword(hAuth, mail, studentPassword(pin)).catch(() => null); // 예전에 썼던 PIN이면 그 계정을 다시 써요
+            if (!old) continue;
+            if (old.user.uid === id) throw new Error(SAME_PIN);
+            if ((await F.getDoc(F.doc(fs, 'students', old.user.uid))).exists()) throw new Error('같은 이름으로 이 PIN을 쓰는 학생이 있어요. 다른 번호를 적어 주세요.');
+            cred = old;
+          }
+        }
+        if (!cred) throw new Error('이 학생은 PIN을 너무 여러 번 바꿨어요. Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.');
+        const uid = cred.user.uid, mine = [['uid', '==', id]];
+        for (const c of ['progress', 'submissions', 'results']) for (const { id: k, ...d } of await this.list(c, mine)) {
+          const to = k.includes(id) ? k.replace(id, uid) : uid + '_' + k;
+          await F.setDoc(F.doc(hFs, c, to), clean({ ...d, uid })); wrote.push([c, to]);
+        }
+        for (const t of tests) await this.update('tests', t.id, { studentIds: [...t.studentIds, uid] }); // 이 학생에게만 낸 시험도 따라가게
+        const { login, pin: _, ...doc } = data;
+        await F.setDoc(F.doc(fs, 'students', uid), clean(doc));
+        await A.signOut(hAuth).catch(() => {});
+        return uid;
+      } catch (e) {
+        for (const [c, k] of wrote) await F.deleteDoc(F.doc(fs, c, k)).catch(() => {});
+        if (made && cred) await cred.user.delete().catch(() => {});
+        throw new Error(e.code ? friendlyError(e) : e.message);
+      } finally { await deleteApp(helper).catch(() => {}); }
+    },
+    // 새 계정으로 옮긴 뒤 예전 학생 문서와 기록을 지워요
+    async dropOld(id) {
+      await F.deleteDoc(F.doc(fs, 'students', id));
+      for (const c of ['progress', 'submissions', 'results']) for (const d of await this.list(c, [['uid', '==', id]])) await F.deleteDoc(F.doc(fs, c, d.id)).catch(() => {});
+    },
     async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
+    // 선생님이 볼 PIN 모음 (mate/pins 문서 하나, 학생 번호 → PIN). /mate 규칙 덕분에 등록된 선생님 구글 계정만 읽고 써요
+    async pins() { const s = await F.getDoc(F.doc(fs, 'mate', 'pins')); return s.exists() ? s.data() : {}; },
+    async keepPin(id, pin, old) { const d = {}; if (old && old !== id) d[old] = F.deleteField(); d[id] = pin ? String(pin) : F.deleteField(); await F.setDoc(F.doc(fs, 'mate', 'pins'), d, { merge: true }); },
+    // Test·Mbest 기록이 저장된 곳. 예전 Firebase(mate-test-records)에 있던 기록을 이 사이트의 mate/main 아래로 한 번 옮겨 와요(move).
+    // 옮긴 뒤에는 이 사이트 로그인만으로 읽고 써요. 예전 기록은 지우지 않고 그대로 둬요
+    old: (() => {
+      let oApp, oAuth, oFs, moved = false;
+      const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
+      const MAIN = ['mate', 'main'], inNew = (...q) => [fs, ...MAIN, ...q];
+      const cut = path => { const i = path.lastIndexOf('/'); return [Object.keys(PATHS).find(k => PATHS[k] === path.slice(0, i)), path.slice(i + 1)]; };
+      const want = new Map(); // 방금 저장한 문서의 마지막 내용
+      const dayOf = new Map(), rows = q => q.docs.map(d => ({ ...d.data(), id: d.data().id || d.id })); // dayOf: 시험 기록 → 담긴 날. 옮긴 곳에서는 시험 기록을 하루에 문서 하나로 모아 둬요(읽는 횟수를 아끼려고)
+      const flat = docs => docs.flatMap(d => Object.entries(d.data().e || {}).map(([id, r]) => { dayOf.set(id, d.id); return { ...r, id }; }));
+      const same = (a, b) => { const o = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, o(v[k])])) : Array.isArray(v) ? v.map(o) : v); return JSON.stringify(o(a)) === JSON.stringify(o(b)); };
+      const why = e => { const c = e.code || ''; return new Error(c.includes('permission-denied') ? '이 계정은 기록을 고칠 수 없어요' : c.includes('resource-exhausted') ? '오늘 저장할 수 있는 횟수를 다 썼어요' : c ? '인터넷 연결을 확인해 주세요' : e.message); };
+      const open = () => { if (!oApp) { oApp = initializeApp(OLD_CONFIG, 'mate-old'); oAuth = A.getAuth(oApp); oFs = F.getFirestore(oApp); } };
+      return {
+        // 기록이 지금 어디 있는지: new 이 사이트, empty 아직 옮기지 않음, locked 보안 규칙이 아직 없거나 볼 수 없는 계정
+        async home() {
+          if (moved) return 'new';
+          try { const s = await F.getDocFromServer(F.doc(fs, ...MAIN)); moved = !!(s.exists() && s.data().at); return moved ? 'new' : 'empty'; }
+          catch (e) { if ((e.code || '').includes('permission-denied')) return 'locked'; throw why(e); }
+        },
+        // 예전 기록을 이 사이트로 옮겨 와요. 다시 읽어서 하나도 빠지지 않았을 때만 "옮김" 표시를 해요. 중간에 멈춰도 다시 하면 이어져요
+        async move() {
+          const me = String(Math.random()), mark = F.doc(fs, ...MAIN);
+          try {
+            await F.runTransaction(fs, async t => { const s = await t.get(mark), d = s.exists() ? s.data() : {};
+              if (d.at) { moved = true; return; }
+              if (d.moving && Date.now() - d.moving < 18e4) throw new Error('다른 화면에서 기록을 가져오는 중이에요. 3분 뒤에 새로고침해 주세요');
+              t.set(mark, { moving: Date.now(), by: me }); });
+            if (moved) return;
+            const want = {}, names = Object.keys(PATHS);
+            const src = await Promise.all(names.map(k => F.getDocsFromServer(F.collection(oFs, PATHS[k]))));
+            names.forEach((k, i) => { if (k !== 'records') { want[k] = new Map(src[i].docs.map(d => [d.data().id || d.id, d.data()])); return; }
+              want.days = new Map(); for (const d of src[i].docs) { const r = d.data(), id = r.id || d.id, day = String(r.date || 'x').replace(/\//g, '-'); if (!want.days.has(day)) want.days.set(day, { e: {} }); want.days.get(day).e[id] = r; } });
+            const have = async k => new Map((await F.getDocsFromServer(F.collection(...inNew(k)))).docs.map(d => [d.id, d.data()])), cols = Object.keys(want);
+            const todo = []; // 이미 옮긴 것은 건너뛰어요
+            for (const [k, old] of await Promise.all(cols.map(async k => [k, await have(k)]))) {
+              for (const [id, v] of want[k]) if (!old.has(id) || !same(old.get(id), v)) todo.push([k, id, v]);
+              for (const id of old.keys()) if (!want[k].has(id)) todo.push([k, id, null]);
+            }
+            for (let i = 0; i < todo.length; i += 200) { const b = F.writeBatch(fs); for (const [k, id, v] of todo.slice(i, i + 200)) { const ref = F.doc(...inNew(k, id)); if (v) b.set(ref, v); else b.delete(ref); } await b.commit(); }
+            for (const [k, got] of await Promise.all(cols.map(async k => [k, await have(k)]))) if (got.size !== want[k].size || [...want[k]].some(([id, v]) => !same(got.get(id), v))) throw new Error('가져온 기록이 예전 기록과 달라서 멈췄어요');
+            await F.runTransaction(fs, async t => { const s = await t.get(mark); if (!s.exists() || s.data().by !== me) throw new Error('다른 화면에서 기록을 가져오는 중이에요. 3분 뒤에 새로고침해 주세요');
+              t.set(mark, { at: Date.now(), n: Object.fromEntries(cols.map(k => [k, want[k].size])) }); });
+            moved = true;
+          } catch (e) {
+            if (!moved) await F.runTransaction(fs, async t => { const s = await t.get(mark); if (s.exists() && s.data().by === me) t.delete(mark); }).catch(() => {});
+            throw why(e);
+          }
+        },
+        async ready() { if (moved || (await this.home().catch(() => '')) === 'new') return user ? user.email : ''; open(); await oAuth.authStateReady(); return oAuth.currentUser ? oAuth.currentUser.email : ''; },
+        async login() {
+          open();
+          const p = new A.GoogleAuthProvider();
+          p.setCustomParameters(user && user.email && !user.email.endsWith(TEACHER_DOMAIN) ? { login_hint: user.email } : { prompt: 'select_account' });
+          try { return (await A.signInWithPopup(oAuth, p)).user.email; }
+          catch (e) {
+            const c = e.code || '';
+            if (c.includes('popup-closed') || c.includes('cancelled-popup')) throw new Error('구글 로그인 창이 닫혔어요. 다시 눌러 주세요.');
+            if (c.includes('popup-blocked')) throw new Error('브라우저가 팝업을 막았어요. 주소창 옆의 팝업 차단을 풀고 다시 눌러 주세요.');
+            if (c.includes('unauthorized-domain')) throw new Error('이 사이트 주소가 예전 진도표 Firebase(mate-test-records)의 승인된 도메인에 없어요.');
+            throw new Error(friendlyError(e));
+          }
+        },
+        // 문서를 최신 내용으로 읽어서 고쳐요. fn이 null을 돌려주면 지워요. 같은 때 다른 사람이 적으면 다시 읽고 고쳐요
+        async write(path, fn) { return this.writeAll([[path, fn]]); },
+        async writeAll(ops) {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('인터넷이 끊겼어요');
+          if (!moved && (await this.home()) === 'new') { moved = false; throw new Error('기록이 새 자리로 옮겨졌어요. 새로고침해 주세요'); }
+          const jobs = [], days = new Map();
+          for (const [path, fn] of ops) {
+            const [k, id] = cut(path);
+            if (moved && k === 'records') { const n = dayOf.get(id) || (fn(null) || {}).date; if (!n) continue; if (!days.has(n)) days.set(n, []); days.get(n).push([id, fn]); continue; }
+            const db = moved ? fs : oFs, ref = moved ? F.doc(...inNew(k, id)) : F.doc(oFs, ...path.split('/'));
+            jobs.push(() => F.runTransaction(db, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); return v; }).then(v => want.set(k + '/' + id, [k, id, v])));
+          }
+          for (const [n, L] of days) jobs.push(async () => { const ref = F.doc(...inNew('days', n));
+            const put = await F.runTransaction(fs, async t => { const s = await t.get(ref), out = [], e = { ...(s.exists() ? s.data().e : {}) };
+              for (const [id, fn] of L) { const v = fn(e[id] || null); if (v) e[id] = v; else delete e[id]; out.push(['records', id, v]); }
+              if (Object.keys(e).length) t.set(ref, { e }); else if (s.exists()) t.delete(ref); return out; });
+            for (const [k, id, v] of put) want.set(k + '/' + id, [k, id, v]);
+            L.forEach(([id]) => dayOf.set(id, n)); });
+          let bad = null;
+          for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(f => f().catch(e => { console.error(e); bad = e; })));
+          if (bad) throw why(bad);
+        },
+        // 저장한 것이 받아 온 기록에 다 들어왔는지. 들어온 것은 목록에서 빼요
+        landed(raw) {
+          const at = { students: raw.test.students, records: raw.test.records, dtests: raw.test.dtests, classes: raw.test.classes, events: raw.test.events, mStudents: raw.mbest.students, logs: raw.mbest.logs, breaks: raw.mbest.breaks };
+          for (const [key, [k, id, v]] of want) { const x = (at[k] || []).find(x => x.id === (v && v.id && k !== 'records' ? v.id : id)); if (v ? x && same(x, { ...v, id: x.id }) : !x) want.delete(key); }
+          return !want.size;
+        },
+        forget() { want.clear(); },
+        async logout() { want.clear(); if (oApp) await A.signOut(oAuth).catch(() => {}); },
+        // 기록까지 이어서 지켜봐요. 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
+        watch(next, bad) {
+          const got = {}, names = Object.keys(PATHS); let t = 0, dead = false; const offs = [];
+          const stop = () => { dead = true; clearTimeout(t); clearTimeout(slow); offs.forEach(f => { try { f(); } catch {} }); };
+          const fail = m => { if (dead) return; stop(); bad(m); };
+          const slow = setTimeout(() => fail('기록을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'), 25000);
+          for (const k of names) offs.push(F.onSnapshot(moved ? F.collection(...inNew(k === 'records' ? 'days' : k)) : F.collection(oFs, PATHS[k]), { includeMetadataChanges: true }, s => {
+            if (dead || (s.metadata.fromCache && !got[k])) return;
+            if (got[k] && !s.docChanges().length) return;
+            got[k] = moved && k === 'records' ? flat(s.docs) : rows(s);
+            if (names.some(n => !got[n])) return;
+            clearTimeout(slow); clearTimeout(t);
+            t = setTimeout(() => { if (!dead) next({ test: { students: got.students, records: got.records, dtests: got.dtests, classes: got.classes, events: got.events }, mbest: { students: got.mStudents, logs: got.logs, breaks: got.breaks } }); }, 60);
+          }, e => fail((e.code || '').includes('permission-denied') ? moved ? '이 계정은 기록을 볼 수 없어요. 등록된 구글 계정으로 로그인해 주세요.' : `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
+          return stop;
+        },
+        // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
+      };
+    })(),
   };
 }
 
