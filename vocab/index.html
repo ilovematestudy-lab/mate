@@ -723,7 +723,7 @@ function setList(list, pre){
 }
 /* 선생님 첫 화면: 과정(고등 단어 …) > 교재 > 묶음 > 세트. gd = 학원 교재 단어(high.json), 나머지는 이름으로 가른다 */
 function shelfOf(s){
-  if (s.gd) return '고등 단어';
+  if (s.gd && s.bk) return '고등 단어';
   if (s.st === 's' || /^천일문/.test(s.title)) return '천일문 · 문장';
   var t = (s.grp || '') + ' ' + s.title;
   if (/중\s?[123]|중등|중학|여중|중앙중/.test(t)) return '중등 단어';
@@ -883,11 +883,9 @@ function joinBox(){
   if (cs.length || !S.sets.some(function(s){ return s.gd && !s.off; })) h += '<h2>우리 반 세트</h2>' + (cs.length ? bookList(cs, 'hc') : '<div class="empty">아직 배정된 세트가 없습니다.</div>');
   return h;
 }
-/* 중학생 반이면 고등 단어를 보여 주지 않고 제목도 '단어 암기장'으로 둔다 */
-function midStu(){ var c = T.teacher ? null : myClass(); return !!c && /중\s?[123]|중등|중학/.test(c.name); }
 function vHome(){
   var cl = myClass(), student = !T.teacher && P.classes.length > 0;
-  var h = '<header class="top"><div><h1>' + (midStu() ? '단어' : '고등단어') + ' <span class="hl">암기장</span></h1></div>' +
+  var h = '<header class="top"><div><h1>' + '고등단어 <span class="hl">암기장</span></h1></div>' +
     (T.teacher ? '<span class="chip" id="sync">' + syncLabel() + '</span>' : '') + '</header>';
   if (T.teacher){
     h += dirtyBanner() + '<div class="row"><button type="button" class="btn primary" data-act="new">+ 새 세트 만들기</button>' +
@@ -2735,22 +2733,34 @@ loadLocal = (function(orig){
    내용은 파일에서 읽고, 이 기기에는 공부한 세트만 저장한다(저장 칸이 넘치지 않게). 배정하면 보통 세트처럼 학생에게 올라간다. */
 var GD = null;
 function gdUsed(s){ return !!(s.last || s.best || s.cards.some(function(c){ return c.lv || c.c || c.x || c.s || c.b || c.d; })); }
-function gdOn(){ return T.teacher || (!!myClass() && !midStu()); }
+function gdOn(){ return T.teacher || !!myClass(); }
+/* 학생에게는 교재 단어에 더해, 선생님들이 어느 반에든 배정해 올린 세트를 모두 보여 준다(12/30 원장님, 중학생도) */
+function gdAll(){
+  var a = (GD || []).slice(), ids = {};
+  a.forEach(function(g){ ids[g.id] = 1; });
+  if (!T.teacher) P.sets.forEach(function(p){ if (validSet(p) && !ids[p.id]){ ids[p.id] = 1; a.push(p); } });
+  return a;
+}
 function mergeGd(){
-  var on = gdOn();
-  S.sets.forEach(function(s){ if (s.gd){ if (on) delete s.off; else s.off = true; } });   /* 로그인 전·중학생 반에서는 숨기기만(기록은 남김) */
-  if (!GD || !on) return;
+  var on = gdOn(), all = on ? gdAll() : [];
+  S.sets.forEach(function(s){ if (s.gd){ if (on) delete s.off; else s.off = true; } });   /* 로그인 전에는 숨기기만(기록은 남김) */
+  if (!all.length) return;
+  var own = function(s){ return !T.teacher && !s.cls && !s.gd && !/^gd-/.test(s.id); };
   var by = {}; S.sets.forEach(function(s){ by[s.id] = s; });
-  var ids = {}; GD.forEach(function(g){ ids[g.id] = 1; });
-  S.sets = S.sets.filter(function(s){ return !ids[s.id] || (s.cls && !s.off); });   /* 늘 교재 순서대로 뒤에 붙인다 */
-  GD.forEach(function(g){
+  var ids = {}; all.forEach(function(g){ ids[g.id] = 1; });
+  S.sets = S.sets.filter(function(s){ return !ids[s.id] || (s.cls && !s.off) || own(s); });   /* 늘 교재 순서대로 뒤에 붙인다 */
+  all.forEach(function(g){
     var s = by[g.id], old = {};
+    if (s && own(s)) return;   /* 이 기기에서 만든 세트는 그대로 */
     if (s && s.cls && !s.off) return;   /* 우리 반에 배정된 세트는 '우리 반 세트'에 둔다 */
     if (s) s.cards.forEach(function(c){ old[c.w + '\u0001' + c.m] = c; });
     else s = { id:g.id, createdAt:0, updatedAt:0 };
     S.sets.push(s);
-    delete s.cls; delete s.off; s.gd = true; s.title = g.title; s.bk = g.bk; s.grp = g.grp;
-    s.cards = g.cards.map(function(c){ var o = old[c.w + '\u0001' + c.m] || { w:c.w, m:c.m }; if (c.e) o.e = c.e; return o; });
+    delete s.cls; delete s.off; s.gd = true; s.title = String(g.title);
+    if (g.bk) s.bk = g.bk; else delete s.bk;
+    if (g.grp) s.grp = String(g.grp).slice(0, 40); else delete s.grp;
+    if (g.st === 's') s.st = 's'; else delete s.st;
+    s.cards = g.cards.map(function(c){ var o = old[c.w + '\u0001' + c.m] || { w:String(c.w), m:String(c.m) }; EXTRA.forEach(function(k){ if (c[k]) o[k] = String(c[k]); else delete o[k]; }); return o; });
   });
 }
 function loadGd(){
