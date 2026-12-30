@@ -828,7 +828,7 @@ function testDesc(t){
   var n = +t.n > 0 ? Math.min(+t.n, all || +t.n) : all;
   var de = dueEnd(t), pass = +t.pass || 0;
   var nm = names.length > 2 ? names[0] + ' 외 ' + (names.length - 1) + '개' : names.join(' + ');
-  return (nm ? esc(nm) + ' · ' : '') + n + '문항' + (TT_NAMES[t.tt] ? ' · ' + TT_NAMES[t.tt] : '') + (+t.min ? ' · ' + +t.min + '분' : '') + (de ? ' · 마감 ' + fmtDate(de) : '') + (pass ? ' · 통과 ' + pass + '점' : '');
+  return (nm ? esc(nm) + ' · ' : '') + n + '문항' + (TT_NAMES[t.tt] ? ' · ' + TT_NAMES[t.tt] : '') + (testMin(t.min, (pset(ids[0]) || {}).st) ? ' · <span style="white-space:nowrap">' + testMin(t.min, (pset(ids[0]) || {}).st) + '분</span>' : '') + (de ? ' · 마감 ' + fmtDate(de) : '') + (pass ? ' · 통과 ' + pass + '점' : '');
 }
 /* 학생 기기에서 테스트할 세트 id: 하나면 그 세트, 여럿이면 합친 세트를 만든다 */
 function testSetId(t){
@@ -1013,7 +1013,7 @@ function vSet(){
     '<div class="field"><label for="tn">문항 수</label><select id="tn" data-pref="tn">' + opt([['10','10문항'],['20','20문항'],['30','30문항'],['40','40문항'],['50','50문항'],['all','전체']], S.prefs.tn) + '</select></div>' +
     (sen ? '<div class="field"><span class="lbl">유형</span><span class="small muted">배열 + 빈칸</span></div>'
          : '<div class="field"><label for="tt">유형</label><select id="tt" data-pref="tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기'],['sp','철자 쓰기'],['sx','뜻 쓰기 + 철자 쓰기']], S.prefs.tt) + '</select></div>') + '</div>' +
-    '<button type="button" class="btn primary" data-act="m-test"' + dis(can2) + '>테스트 시작</button>' +
+    '<button type="button" class="btn primary" data-act="m-test"' + dis(can2) + '>테스트 시작' + (testMin(0, set.st) ? ' (' + TEST_MIN + '분)' : '') + '</button>' +
     (set.last ? '<p class="small muted">최근 점수 ' + Math.round(set.last.score / set.last.total * 100) + '점 (' + set.last.score + '/' + set.last.total + ')</p>' : '') + '</section>';
   if (T.dl) h += '<section class="box"><h2>종이 시험지</h2><p class="small muted">문항 수, 문제 방향, 학습 범위는 위에서 고른 대로 나옵니다. 받은 파일을 열어 인쇄하세요. 정답지가 뒤에 붙어 있습니다.</p>' +
     (sen ? '' : '<span class="lab">모양</span>' + seg('pl', S.prefs.pl || '2', [['2','2단 (줄마다 2문제)'],['4t','4칸 표 (문제·답·문제·답)'],['4','4단 (줄마다 4문제)']])) +
@@ -1341,7 +1341,7 @@ function vClass(){
     h += '<form data-form="mktest" novalidate class="opts"><span class="lab">세트 (여러 개를 고르면 합쳐서 한 시험으로)</span>' +
       setTree(asg, 'mtset', function(s){ return s === asg[0]; }, 'mt') +
       '<div class="fields"><div class="field"><label for="mt-n">문항 수</label><select id="mt-n">' + opt([['20','20문항'],['50','50문항'],['100','100문항'],['0','전체']]) + '</select></div>' +
-      '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','없음'],['3','3분'],['5','5분'],['10','10분'],['15','15분'],['20','20분'],['30','30분']]) + '</select></div>' +
+      '<div class="field"><label for="mt-min">제한 시간</label><select id="mt-min">' + opt([['0','기본 (단어 5분)'],['3','3분'],['5','5분'],['10','10분'],['15','15분'],['20','20분'],['30','30분']]) + '</select></div>' +
       '<div class="field"><label for="mt-tt">유형 (단어 세트)</label><select id="mt-tt">' + opt([['mix','객관식 + 철자 쓰기'],['mc','객관식'],['sm','뜻 쓰기 (단어 보고 뜻을 직접)'],['sp','철자 쓰기 (뜻 보고 단어를 직접)'],['sx','뜻 쓰기 + 철자 쓰기']]) + '</select></div>' +
       '<div class="field"><label for="mt-dir">객관식 방향</label><select id="mt-dir">' + opt([['wm','단어 → 뜻'],['mw','뜻 → 단어']]) + '</select></div></div>' +
       '<div class="fields"><div class="field"><label for="mt-due">마감일 (비우면 없음)</label><input type="date" id="mt-due"></div>' +
@@ -1999,11 +1999,13 @@ function meanOk(given, meaning){
   });
 }
 function clockText(ms){ var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+var TEST_MIN = 5;   /* 단어 시험 한 번의 제한 시간(분). 선생님이 시간을 따로 정한 시험은 그 시간, 문장 시험은 정한 때만 */
+function testMin(min, st){ return +min > 0 ? +min : st === 's' ? 0 : TEST_MIN; }
 function startTest(setId, cfg, only){
   var set = getSet(setId);
   if (!set) return;
   if (set.cards.length < 2){ backToSet(setId); return; }
-  var o = cfg || { n:S.prefs.tn === 'all' ? 0 : +S.prefs.tn, tt:S.prefs.tt, dir:S.prefs.dir, min:0 };
+  var o = cfg || { n:S.prefs.tn === 'all' ? 0 : +S.prefs.tn, tt:S.prefs.tt, dir:S.prefs.dir };
   if (only) only = only.filter(function(i){ return i >= 0 && i < set.cards.length; });
   if (only && !only.length) only = null;
   var pool = shuffle(only || (cfg ? set.cards.map(function(_, k){ return k; }) : scopeOrSet(set)));
@@ -2014,12 +2016,18 @@ function startTest(setId, cfg, only){
     var type = tt === 'mix' ? (k % 2 ? 'sp' : 'mc') : tt === 'sx' ? (k % 2 ? 'sp' : 'sm') : tt;
     return type === 'mc' ? { ci:ci, type:'mc', ch:choicesFor(set, ci, dir) } : { ci:ci, type:type };
   });
-  sess = { mode:'test', setId:setId, items:shuffle(items), pos:0, tid:cfg ? cfg.id : null, tname:cfg ? cfg.title : '', cfg:cfg || null, retry:!!only, dir:dir, end:+o.min > 0 && !only ? Date.now() + +o.min * 60000 : 0 };
+  sess = { mode:'test', setId:setId, items:shuffle(items), pos:0, tid:cfg ? cfg.id : null, tname:cfg ? cfg.title : '', cfg:cfg || null, retry:!!only, dir:dir, end:testMin(o.min, set.st) ? Date.now() + testMin(o.min, set.st) * 60000 : 0 };
   go({ name:'study' });
   if (sess.end) timer = setInterval(function(){
     if (!sess || sess.mode !== 'test' || !sess.end) return;
     var left = sess.end - Date.now();
-    if (left <= 0){ testFinish(true); return; }
+    if (left <= 0){
+      /* 쓰던 답이 있으면 그 답까지 채점한다 */
+      var inp = $('#spell-in'), me = sess;
+      if (inp && inp.value.trim()) testAnswer(inp.value);
+      if (sess === me && V.name === 'study') testFinish(true);
+      return;
+    }
     var el = $('#clock'); if (el) el.textContent = clockText(left);
   }, 500);
 }
