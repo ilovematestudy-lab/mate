@@ -2774,7 +2774,7 @@ function mergeGd(){
 function loadGd(){
   if (GD || loadGd.busy || !gdOn()) return;
   loadGd.busy = true;
-  fetch('high.json?v=1').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(d){
+  fetch('high.json?v=2').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(d){
     loadGd.busy = false; GD = d.sets; mergeGd(); lateRender();
   }).catch(function(){ loadGd.busy = false; if (!gdOn()) return; T.net = '고등 단어를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.'; lateRender(); });
 }
