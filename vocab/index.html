@@ -275,6 +275,14 @@ header.top p{word-break:keep-all}
 .sh-b .sets{gap:0}
 .sh-b .setrow{border:0;border-radius:0;padding:12px 16px 12px 36px;gap:5px}
 .sh-b .sb .setrow{padding-left:52px}
+.sh-b .ur{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px 9px 32px;border-top:1px solid var(--line)}
+.sh-b .ur > b{flex:1 1 130px;min-width:0;font-size:15px;font-weight:600;line-height:1.35;word-break:keep-all}
+.scs{display:flex;flex-wrap:wrap;gap:6px}
+.sc{position:relative;min-width:42px;height:42px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(90deg,var(--pen-soft) var(--p,0%),var(--card) var(--p,0%));color:var(--ink);font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.sc:hover{border-color:var(--pen)}
+.sc.ok{background:var(--pen);border-color:var(--pen);color:var(--on-pen)}
+.sc.as{background:var(--pen-soft);border-color:var(--pen);color:var(--pen)}
+.sc .dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--no)}
 .sh-b .setrow.one{flex-direction:row;justify-content:space-between;align-items:center;gap:12px}
 .sh-b .setrow.one > .muted{flex:none}
 .sh-b .setrow:hover{background:var(--pen-soft)}
@@ -685,7 +693,7 @@ function setRow(s, lab, tight){
   }
   var last = s.last ? ' · 최근 테스트 ' + Math.round(s.last.score / s.last.total * 100) + '점' : '';
   var due = s.virt ? 0 : s.cards.filter(isDue).length;
-  if (tight && !m && !last && !due) return '<li><button type="button" class="setrow one" data-act="open" data-id="' + esc(s.id) + '"><span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span><span class="small muted">' + n + u + '</span></button></li>';
+  if (tight && !m && !last && !due) return '<li><button type="button" class="setrow one" data-act="open" data-id="' + esc(s.id) + '"><span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + (T.teacher && pset(s.id) ? '<span class="tag">배정됨</span>' : s.sample ? '<span class="tag">예시</span>' : '') + '</span><span class="small muted">' + n + u + '</span></button></li>';
   return '<li><button type="button" class="setrow" data-act="open" data-id="' + esc(s.id) + '">' +
     '<span class="set-title">' + esc(typeof lab === 'string' ? lab : s.title) + tags(s) + '</span>' +
     '<span class="set-meta"><span>' + n + u + (s.virt ? ' · 틀리고 아직 못 외운 단어' : ' · 외운 ' + u + ' ' + m + last) + (due ? ' · <b>복습 ' + due + '</b>' : '') + '</span>' + (s.virt ? '' : ovals10(s)) + '</span></button></li>';
@@ -716,37 +724,86 @@ function setList(list, pre){
 /* 선생님 첫 화면: 과정(고등 단어 …) > 교재 > 묶음 > 세트. gd = 학원 교재 단어(high.json), 나머지는 이름으로 가른다 */
 function shelfOf(s){
   if (s.gd) return '고등 단어';
-  if (s.st === 's') return '문장';
+  if (s.st === 's' || /^천일문/.test(s.title)) return '천일문 · 문장';
   var t = (s.grp || '') + ' ' + s.title;
   if (/중\s?[123]|중등|중학|여중|중앙중/.test(t)) return '중등 단어';
-  if (/고\s?[123]|고등|수능|수특|수완|모의고사|모고|학평|모평|공통영어|올림포스|영독|메이트|[가-힣]고 /.test(t)) return '고등 단어';
+  if (/고\s?[123]|고등|수능|수특|수완|모의고사|모고|학평|모평|공통영어|올림포스|영독|독해연습|메이트|[가-힣]고 /.test(t)) return '고등 단어';
   return '그 밖의 세트';
 }
-function bookOf(s, k){
-  if (s.bk) return s.bk;
-  return k.replace(/\s*\d{4}년\s*\d+월/, '').replace(/\s*(?:(?:실전\s*)?모의고사\s*)?\d+\s*(?:회|권)$/, '').trim() || k;
+/* 세트 이름 → { b:교재, sub:그 안의 묶음(없으면 ''), r:나머지 이름 }. 교재를 모르면 b가 빈칸 */
+function pathOf(s){
+  var t = String(s.title).trim(), k = setGrp(s), m;
+  if (s.bk) return { b:s.bk, sub:String(s.grp || '').slice(s.bk.length).trim(), r:grpRest(s, s.grp || s.bk) };
+  if (/^천일문/.test(t)){
+    m = /^천일문\s*(?:(?:STARTER|S)\s*(\d)|(기본|핵심|완성))?\s*(?:문장\s*)?(.*)$/i.exec(t);
+    return { b:'천일문', sub:m[1] ? 'STARTER ' + m[1] : m[2] || '', r:m[3] || t };
+  }
+  if ((m = /^(고\s?[123])\s*(?:(\d{4}년\s*\d+월)\s*)?(학평|모평|모의고사|모고)\s*(.*)$/.exec(t))){
+    var rest = ((m[2] || '') + ' ' + m[4]).trim(), v = /^(\d+권)\s+(.+)$/.exec(rest);
+    return { b:m[1] + ' ' + m[3], sub:v ? v[1] : '', r:(v ? v[2] : rest) || t };
+  }
+  if (!k) return { b:'', sub:'', r:t };
+  var b = k.replace(/\s*\d{4}년\s*\d+월/, '').replace(/\s*(?:(?:실전\s*)?모의고사|(?:Mini\s*)?Test|Level\s*Up|Chapter|Unit|Lesson|CH|DAY)?\s+\d+\s*(?:회|권|강|과|일차|주차)?$/i, '').trim() || k;
+  return { b:b, sub:'', r:t.indexOf(b) === 0 ? t.slice(b.length).trim() || t : t };
+}
+/* 교재별로 모은다. 한 세트뿐인 이름은 낱개(solo)로 */
+function bookSets(list){
+  var bs = [], by = {}, solo = [];
+  list.forEach(function(s){ var p = pathOf(s); if (!p.b){ solo.push(s); return; }
+    var k = 'b:' + p.b; if (!by[k]) bs.push(by[k] = { name:p.b, items:[] }); by[k].items.push({ s:s, sub:p.sub, r:p.r }); });
+  bs = bs.filter(function(b){ if (b.items.length > 1 || b.items[0].s.grp) return true; solo.push(b.items[0].s); return false; });
+  return { bs:bs, solo:solo };
+}
+function subsOf(b){
+  var out = [], by = {};
+  b.items.forEach(function(x){ var k = 's:' + x.sub; if (!by[k]) out.push(by[k] = { name:x.sub, items:[] }); by[k].items.push(x); });
+  return out;
+}
+/* 같은 과의 ①②③ 세트는 한 줄에 번호 단추로, 'DAY 1'·'01강'처럼 이름이 짧은 것은 단추만 모아서 보여 준다 */
+function setChip(s, lab){
+  var n = s.cards.length, m = mastered(s), p = n ? Math.round(m / n * 100) : 0, due = s.cards.some(isDue), as = T.teacher && pset(s.id);
+  return '<button type="button" class="sc' + (as ? ' as' : p === 100 ? ' ok' : '') + '" data-act="open" data-id="' + esc(s.id) + '"' + (!T.teacher && p && p < 100 ? ' style="--p:' + p + '%"' : '') +
+    ' aria-label="' + esc(s.title) + ', ' + n + unitOf(s) + (m ? ' 중 ' + m + '개 외움' : '') + (due ? ', 복습 있음' : '') + (as ? ', 배정됨' : '') + '">' + esc(lab) + (due ? '<i class="dot"></i>' : '') + '</button>';
+}
+function unitRows(items){
+  var us = [], by = {};
+  items.forEach(function(it){
+    var s = it.s, t = it.r, x = /^(.*?)\s*([①-⑳])\s*(.*)$/.exec(t), y = x ? null : /^(.*\d월)\s+(\d+~\d+번)$/.exec(t);
+    var name = x ? (x[1] + ' ' + x[3].replace(/\([^)]*\)\s*$/, '').replace(/^\d+[~·]\d+번$/, '')).trim() : y ? y[1] : t;
+    var k = (x || y ? 'm:' : 's:' + s.id + ':') + name;
+    if (!by[k]) us.push(by[k] = { name:name.replace(/ — .*$/, ''), mark:!!(x || y), sets:[] });
+    by[k].sets.push([s, x ? String(x[2].charCodeAt(0) - 9311) : y ? y[2] : t, t]);
+  });
+  if (us.some(function(u){ return u.mark; })) us.forEach(function(u){ if (!u.mark) u.sets[0][1] = u.sets[0][1].replace(/ — .*$/, ''); });
+  us.forEach(function(u){ if (u.mark && u.name && u.sets.length === 1 && us.length > 1){ u.mark = false; u.sets[0][1] = u.sets[0][2].replace(/^[①-⑳]\s*/, '').replace(/ — .*$/, ''); } });
+  var chips = function(u){ return u.sets.map(function(a){ return setChip(a[0], a[1]); }).join(''); };
+  if (us.length > 1 && us.every(function(u){ return !u.mark && u.name.length <= 7; })) return '<div class="ur"><span class="scs">' + us.map(chips).join('') + '</span></div>';
+  return us.map(function(u){
+    if (!u.mark) return '<ul class="sets">' + setRow(u.sets[0][0], u.sets[0][1], true) + '</ul>';
+    return '<div class="ur">' + (u.name ? '<b>' + esc(u.name) + '</b>' : '') + '<span class="scs">' + chips(u) + '</span></div>';
+  }).join('');
+}
+/* 교재별 한 줄 목록: 교재 > (고1·1권 같은 묶음) > 과별 줄 */
+function bookList(list, pre){
+  var g = bookSets(list), one = g.bs.length === 1 && !g.solo.length && list.length <= 12;
+  var cnt = function(a){ var d = 0; a.forEach(function(x){ d += x.s.cards.filter(isDue).length; });
+    return d ? '<b class="due">복습 ' + d + '</b>' : a.length + '세트'; };
+  var fold = function(tk, name, a, inner, cls, op){
+    return '<details class="' + cls + '" data-tk="' + esc(tk) + '"' + ((tOpen[tk] !== undefined ? tOpen[tk] : op) ? ' open' : '') + '><summary><b>' + esc(name) + '</b><span class="small muted">' + cnt(a) + '</span></summary>' + inner + '</details>';
+  };
+  return '<div class="sh-b">' + g.bs.map(function(b){
+    var tk = 'sf:' + pre + ':' + b.name, subs = subsOf(b);
+    if (subs.length === 1) return fold(tk, (b.name + ' ' + subs[0].name).trim(), b.items, unitRows(b.items), 'bk', one);
+    return fold(tk, b.name, b.items, subs.map(function(x){ return fold(tk + ':' + x.name, x.name || '그 밖', x.items, unitRows(x.items), 'sb'); }).join(''), 'bk', one);
+  }).join('') + (g.solo.length ? '<ul class="sets">' + g.solo.map(function(s){ return setRow(s, s.title, true); }).join('') + '</ul>' : '') + '</div>';
 }
 function shelf(list, link){
-  var cats = ['고등 단어', '중등 단어', '문장', '그 밖의 세트'], h = '', first = true;
-  var cnt = function(a){ var n = 0, m = 0, d = 0; a.forEach(function(s){ n += s.cards.length; m += mastered(s); d += s.cards.filter(isDue).length; });
-    return a.length + '세트 · ' + n.toLocaleString() + (a.every(function(s){ return s.st === 's'; }) ? '문장' : '단어') + (m ? ' · ' + m.toLocaleString() + '개 외움' : '') + (d ? ' · <b class="due">복습 ' + d + '</b>' : ''); };
-  var fold = function(tk, name, a, inner, cls){
-    return '<details class="' + cls + '" data-tk="' + esc(tk) + '"' + (tOpen[tk] ? ' open' : '') + '><summary><b>' + esc(name) + '</b><span class="small muted">' + cnt(a) + '</span></summary>' + inner + '</details>';
-  };
-  cats.forEach(function(c){
+  var h = '', first = true;
+  list = list.filter(function(s){ return s.gd; }).concat(list.filter(function(s){ return !s.gd; }));   /* 학원 교재를 늘 먼저 */
+  ['고등 단어', '중등 단어', '천일문 · 문장', '그 밖의 세트'].forEach(function(c){
     var mine = list.filter(function(s){ return shelfOf(s) === c; });
     if (!mine.length) return;
-    var g = grpSets(mine), books = [], by = {};
-    g.gs.forEach(function(x){ var b = bookOf(x.sets[0], x.key), k = 'b:' + b;
-      if (!by[k]) books.push(by[k] = { name:b, gs:[], sets:[] }); by[k].gs.push(x); by[k].sets = by[k].sets.concat(x.sets); });
-    var rows = function(x){ return '<ul class="sets">' + x.sets.map(function(s){ return setRow(s, grpRest(s, x.key), true); }).join('') + '</ul>'; };
-    h += '<section class="shelf"><div class="sh-h"><h2>' + c + '</h2>' + (first ? link : '') + '</div><div class="sh-b">' + books.map(function(b){
-      var tk = 'sf:' + c + ':' + b.name;
-      if (b.gs.length === 1) return fold(tk, b.gs[0].key, b.sets, rows(b.gs[0]), 'bk');
-      return fold(tk, b.name, b.sets, b.gs.map(function(x){
-        var lab = x.key === b.name ? '본책' : x.key.indexOf(b.name) === 0 ? x.key.slice(b.name.length).trim() : x.key;
-        return fold(tk + ':' + x.key, lab, x.sets, rows(x), 'sb'); }).join(''), 'bk');
-    }).join('') + (g.solo.length ? '<ul class="sets">' + g.solo.map(function(s){ return setRow(s, s.title, true); }).join('') + '</ul>' : '') + '</div></section>';
+    h += '<section class="shelf"><div class="sh-h"><h2>' + c + '</h2>' + (first ? link : '') + '</div>' + bookList(mine, c) + '</section>';
     first = false;
   });
   return h;
@@ -817,21 +874,21 @@ function joinBox(){
   if (rk.length) h += '<h2>매칭 기록 순위</h2><ul class="kv">' + rk.map(function(id){
     return '<li><span class="t"><b>' + esc(pset(id).title) + '</b><span class="small muted">' + cl.rank[id].slice(0, 5).map(function(x, i){ return (i + 1) + '위 ' + esc(String(x[0])) + ' ' + num(x[1]).toFixed(1) + '초'; }).join(' · ') + '</span></span></li>'; }).join('') + '</ul>';
   if (hookUrl()) h += submitLink('학습 현황 선생님께 제출', 'wide primary') +
-    '<button type="button" class="link" data-act="report">제출이 안 되면 복사해서 보내기</button>' +
+    (V.copyText || (T.sub && T.sub.state === 'err') ? '<button type="button" class="link" data-act="report">복사해서 보내기</button>' : '') +
     (V.copyText ? '<textarea class="copybox" id="copybox" readonly aria-label="복사할 내용">' + esc(V.copyText) + '</textarea>' : '') + '</section>';
   else h += '<button type="button" class="btn wide" data-act="report">학습 현황 선생님께 보내기</button>' +
     (V.copyText ? '<textarea class="copybox" id="copybox" readonly aria-label="복사할 내용">' + esc(V.copyText) + '</textarea>' : '') +
     '<p class="small muted">누르면 현황이 복사됩니다. 카카오톡 같은 메신저에 붙여 넣어 선생님께 보내세요.</p></section>';
   var cs = S.sets.filter(function(s){ return s.cls && !s.off; });
-  h += '<h2>우리 반 세트</h2>' + (cs.length ? setList(cs, 'hc') : '<div class="empty">아직 배정된 세트가 없습니다.</div>');
+  if (cs.length || !S.sets.some(function(s){ return s.gd && !s.off; })) h += '<h2>우리 반 세트</h2>' + (cs.length ? bookList(cs, 'hc') : '<div class="empty">아직 배정된 세트가 없습니다.</div>');
   return h;
 }
 /* 중학생 반이면 고등 단어를 보여 주지 않고 제목도 '단어 암기장'으로 둔다 */
 function midStu(){ var c = T.teacher ? null : myClass(); return !!c && /중\s?[123]|중등|중학/.test(c.name); }
 function vHome(){
   var cl = myClass(), student = !T.teacher && P.classes.length > 0;
-  var h = '<header class="top"><div><h1>' + (midStu() ? '단어' : '고등단어') + ' <span class="hl">암기장</span></h1><p>세트를 만들고, 넘기고, 고르고, 써 보며 외웁니다.</p></div>' +
-    '<span class="chip' + (cloud.state === 'on' ? ' on' : '') + '" id="sync">' + syncLabel() + '</span></header>';
+  var h = '<header class="top"><div><h1>' + (midStu() ? '단어' : '고등단어') + ' <span class="hl">암기장</span></h1></div>' +
+    (T.teacher ? '<span class="chip" id="sync">' + syncLabel() + '</span>' : '') + '</header>';
   if (T.teacher){
     h += dirtyBanner() + '<div class="row"><button type="button" class="btn primary" data-act="new">+ 새 세트 만들기</button>' +
       '<button type="button" class="btn" data-act="teach">반 관리</button></div>';
@@ -843,13 +900,13 @@ function vHome(){
   var mine = S.sets.filter(function(s){ return !s.cls && (T.teacher || !s.gd); });
   var gds = T.teacher ? [] : S.sets.filter(function(s){ return s.gd && !s.cls && !s.off; });   /* 학생: 배정하지 않아도 보이는 교재 단어 */
   if (gds.length) h += shelf(gds, '');
-  if (student) h += '<h2>내 세트</h2>';
-  if (!T.teacher) h += '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
   buildWrong();
+  if (student && (mine.length || W.cards.length)) h += '<h2>내 세트</h2>';
+  if (!T.teacher) h += gds.length ? '<button type="button" class="link" data-act="new">+ 내 세트 만들기</button>' : '<button type="button" class="btn' + (student ? '' : ' primary') + ' wide" data-act="new">+ 새 세트 만들기</button>';
   if (!mine.length && !W.cards.length) h += gds.length ? '' : '<div class="empty">아직 세트가 없습니다.<br>단어 목록을 붙여 넣으면 바로 세트가 됩니다.</div>';
   else if (T.teacher && !V.lm)
     h += (W.cards.length ? setList([W], 'hw') : '') + shelf(mine, mine.some(lmOk) ? '<button type="button" class="link" data-act="lm">목록 편집</button>' : '');
-  else h += lmBar(mine) + setList((W.cards.length && !V.lm ? [W] : []).concat(V.lm ? mine.filter(function(s){ return !s.gd; }) : mine), 'hm');
+  else h += lmBar(mine) + (V.lm ? setList(mine.filter(function(s){ return !s.gd; }), 'hm') : (W.cards.length ? setList([W], 'hw') : '') + (mine.length ? bookList(mine, 'hm') : ''));
   return h;
 }
 
@@ -857,7 +914,7 @@ function vHome(){
 function lmSel(){ return Object.keys(V.sel || {}); }
 function lmBar(mine){
   if (!mine.some(lmOk)) return '';
-  if (!V.lm) return '<div class="lmtop"><button type="button" class="link" data-act="lm">목록 편집 (여러 개 지우기 · 순서 바꾸기)</button></div>';
+  if (!V.lm) return '<div class="lmtop"><button type="button" class="link" data-act="lm">목록 편집</button></div>';
   var cnt = lmSel().length, asg = T.teacher ? lmSel().filter(function(id){ return pset(id); }).length : 0;
   return '<div class="box lmbar"><b>목록 편집</b><p class="small muted">세트를 눌러 고르고, ▲▼로 순서를 바꿔요. 묶음은 펼쳐야 보여요.</p>' +
     '<div class="row">' + (T.teacher && T.doc ? '<button type="button" class="btn" data-act="lm-gone">다른 기기에서 지운 세트 고르기</button>' : '') +
@@ -1220,14 +1277,16 @@ function grpRest(s, k){ if (s.title.indexOf(k) !== 0) return s.title; var r = s.
 var tOpen = {};
 /* 체크 칸 트리: attr = data-속성 이름, on(s) = 처음 체크 여부 */
 function setTree(list, attr, on, pre){
-  var g = grpSets(list), one = g.gs.length === 1 && !g.solo.length;
+  var g = bookSets(list), gs = [];   /* 교재(+묶음)별로 */
+  g.bs.forEach(function(b){ subsOf(b).forEach(function(x){ gs.push({ key:(b.name + ' ' + x.name).trim(), sets:x.items.map(function(i){ return i.s; }), r:x.items.map(function(i){ return i.r; }) }); }); });
+  g = { gs:gs, solo:g.solo }; var one = gs.length === 1 && !g.solo.length;
   var item = function(s, lab){ return '<label title="' + esc(s.title) + '"><input type="checkbox" data-' + attr + '="' + esc(s.id) + '"' + (on(s) ? ' checked' : '') + '>' + esc(lab) + (s.st === 's' ? ' (문장)' : '') + ' <span class="small muted">' + s.cards.length + '</span></label>'; };
   return '<div class="tree">' + g.gs.map(function(x){
     var tk = pre + ':' + x.key, c = x.sets.filter(on).length;
     var op = tOpen[tk] !== undefined ? tOpen[tk] : (one || c > 0);
     return '<details data-tk="' + esc(tk) + '"' + (op ? ' open' : '') + '><summary><b>' + esc(x.key) + '</b> <span class="small muted" data-tcnt>' + x.sets.length + '개' + (c ? ' · ' + c + '개 고름' : '') + '</span></summary>' +
       '<div class="checks"><label class="tall"><input type="checkbox" data-tall' + (c === x.sets.length ? ' checked' : '') + '>이 묶음 모두</label>' +
-      x.sets.map(function(s){ return item(s, grpRest(s, x.key)); }).join('') + '</div></details>';
+      x.sets.map(function(s, i){ return item(s, x.r[i]); }).join('') + '</div></details>';
   }).join('') + (g.solo.length ? '<div class="checks solo">' + g.solo.map(function(s){ return item(s, s.title); }).join('') + '</div>' : '') + '</div>';
 }
 function treeSync(d){
@@ -1242,7 +1301,10 @@ document.addEventListener('change', function(e){
   if (t.hasAttribute('data-tall')) Array.prototype.slice.call(d.querySelectorAll('.checks input:not([data-tall])')).forEach(function(x){ x.checked = t.checked; });
   treeSync(d);
 });
-document.addEventListener('toggle', function(e){ var d = e.target; if (d.dataset && d.dataset.tk) tOpen[d.dataset.tk] = d.open; }, true);
+document.addEventListener('toggle', function(e){ var d = e.target; if (!d.dataset || !d.dataset.tk) return; tOpen[d.dataset.tk] = d.open;
+  /* 첫 화면은 한 번에 한 묶음만 펼친다 */
+  if (d.open && (d.classList.contains('bk') || d.classList.contains('sb'))) [].forEach.call((d.classList.contains('bk') ? $('#app') : d.parentNode).querySelectorAll('details.' + d.classList[0] + '[open]'), function(o){ if (o !== d) o.open = false; });
+}, true);
 function asgList(asg){
   var row = function(ps, lab){ return '<li><span class="t"><b>' + esc(lab) + '</b><span class="small muted">' + ps.cards.length + (ps.st === 's' ? '문장' : '단어') + '</span></span>' +
     '<button type="button" class="link danger" data-act="rm-asg" data-id="' + esc(ps.id) + '">빼기</button></li>'; };
@@ -2515,10 +2577,10 @@ submitLink = function(label, cls){
   var t = s && s.at ? new Date(s.at) : null, hm = t ? t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') : '';
   var msg = busy ? '보내는 중이에요…'
     : s && s.state === 'ok' ? (s.auto ? '테스트 결과를 선생님께 자동으로 보냈어요 (' + hm + ').' : '제출됐어요 (' + hm + '). 선생님 화면에 기록됩니다.')
-    : s && s.state === 'err' ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 아래 "복사해서 보내기"를 써 주세요.'
-    : '누르면 지금까지의 진도와 점수가 선생님께 바로 기록됩니다. 선생님 테스트를 끝내면 저절로 보내져요.';
+    : s && s.state === 'err' ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 "복사해서 보내기"를 써 주세요.'
+    : '';
   return '<button type="button" class="btn ' + cls + '" data-act="wsub"' + (busy ? ' disabled' : '') + '>' + (busy ? '보내는 중…' : label) + '</button>' +
-    '<p class="small' + (s && s.state === 'err' ? ' err' : ' muted') + '" role="status">' + esc(msg) + '</p>';
+    (msg ? '<p class="small' + (s && s.state === 'err' ? ' err' : ' muted') + '" role="status">' + esc(msg) + '</p>' : '');
 };
 testFinish = (function(orig){
   return function(timeUp){
@@ -2692,10 +2754,11 @@ function mergeGd(){
   });
 }
 function loadGd(){
-  if (GD || !gdOn()) return;
+  if (GD || loadGd.busy || !gdOn()) return;
+  loadGd.busy = true;
   fetch('high.json?v=1').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(d){
-    GD = d.sets; mergeGd(); lateRender();
-  }).catch(function(){ if (!gdOn()) return; T.net = '고등 단어를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.'; lateRender(); });
+    loadGd.busy = false; GD = d.sets; mergeGd(); lateRender();
+  }).catch(function(){ loadGd.busy = false; if (!gdOn()) return; T.net = '고등 단어를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.'; lateRender(); });
 }
 saveLocal = (function(orig){
   return function(){
